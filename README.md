@@ -189,7 +189,7 @@ You need an Azure subscription, an Azure OpenAI resource with chat and embedding
      -var="azure_openai_endpoint=https://<your-resource>.openai.azure.com/" \
      -var="azure_openai_api_key=<key>"
    ```
-   Put `budget_contact_emails = ["you@example.com"]` in that tfvars file so the $20/$40 budget alerts reach you. The app runs with `APP_ENV=production` and refuses to start with the sample values from `.env.example`.
+   Put `budget_contact_emails = ["you@example.com"]` and `monthly_budget_amount`, in your subscription's billing currency, in that tfvars file; alerts go out at 50% and 100% of it. The app runs with `APP_ENV=production` and refuses to start with the sample values from `.env.example`.
 3. **Configure GitHub.** Create a `production` environment with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (from the Terraform outputs) and `POLICYDESK_APP_URL`. Later tags then build, roll out a new revision and verify `/health` and `/ask` via `scripts/smoke.py`.
 
 The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-small` (see [Numbers](#numbers)); re-tune them with `policydesk eval` if you change the embedding model or the corpus.
