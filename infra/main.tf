@@ -277,7 +277,7 @@ resource "azurerm_role_assignment" "deploy" {
 resource "azurerm_consumption_budget_resource_group" "monthly" {
   name              = "budget-${azurerm_resource_group.main.name}"
   resource_group_id = azurerm_resource_group.main.id
-  amount            = var.monthly_budget_usd
+  amount            = var.monthly_budget_amount
   time_grain        = "Monthly"
 
   time_period {

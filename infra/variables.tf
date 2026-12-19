@@ -59,10 +59,9 @@ variable "tags" {
   }
 }
 
-variable "monthly_budget_usd" {
-  description = "Monthly budget for this resource group; alerts fire at 50% and 100%."
+variable "monthly_budget_amount" {
+  description = "Monthly budget for this resource group, in the subscription's billing currency (USD, EUR, INR, ...); alerts fire at 50% and 100%. No default, because the same number means a different amount in each currency."
   type        = number
-  default     = 40
 }
 
 variable "budget_contact_emails" {
