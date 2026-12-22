@@ -219,5 +219,6 @@ This RAG service is built to swap directly onto your internal policies, SOPs, le
 
 If you're looking for an engineer to build reliable, testable AI systems and backend services:
 
+- Upwork: [Hire me on Upwork](https://www.upwork.com/freelancers/~01415381fb8bfbf8bb)
 - LinkedIn: [linkedin.com/in/vivektmore](https://www.linkedin.com/in/vivektmore/)
 - Email: [vivektmore@gmail.com](mailto:vivektmore@gmail.com)
