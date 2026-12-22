@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     rate_limit_per_minute: int = Field(default=60, ge=1, le=10000)
+    # Kill switch: true stops /ask from calling the model, without a redeploy.
+    automation_paused: bool = False
     # Reverse proxies in front of the app that append to X-Forwarded-For (Azure Container Apps
     # ingress = 1). 0 ignores the header, so a client cannot spoof its rate-limit key.
     trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
