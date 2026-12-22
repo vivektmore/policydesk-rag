@@ -171,6 +171,10 @@ resource "azurerm_container_app" "app" {
         value = "production"
       }
       env {
+        name  = "AUTOMATION_PAUSED"
+        value = tostring(var.automation_paused)
+      }
+      env {
         name  = "HOST"
         value = "0.0.0.0"
       }

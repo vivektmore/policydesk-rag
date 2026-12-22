@@ -214,6 +214,7 @@ The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-smal
 - OCR pipeline for scanned/image-only PDF leases and addenda
 - Server-Sent Events (SSE) token streaming in `/ask` and the web UI
 - Document-level RBAC / multi-tenant property isolation
+- **Data retention:** the query log keeps the first 200 characters of each question, which can include a tenant's own details. Before real use, agree a retention period with the client (for example 30 days, in line with GDPR or India's DPDP Act) and add a scheduled purge of old `query_log` rows.
 
 ## Production & engineering standards
 
@@ -221,6 +222,7 @@ The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-smal
 - **Grounding & prompt-injection defenses:** Escaped `<source>` data delimiters, retrieval relevance floors, post-generation citation verification ([`scoring.py`](src/policydesk/scoring.py)), bounded ASGI upload limits (`413`), and proxy-aware IP rate limiting (`TRUSTED_PROXY_HOPS`) protect the service at runtime without holding database transactions across LLM calls.
 - **Full-stack automated verification & measured evals:** Every pull request runs `ruff`, `mypy --strict`, `pytest` (`>= 80%` branch coverage gate with Testcontainers `pgvector`), 40-question deterministic retrieval/refusal checks, Docker Compose end-to-end tests ([`tests/e2e/`](tests/e2e/)), and `gitleaks` secret scanning ([`ci.yml`](.github/workflows/ci.yml)).
 - **Least-privilege data & CI-gated Azure delivery:** Separate Postgres read/write/admin roles with an append-only `query_log` ([`migrations/`](migrations/)), loopback-only Compose bindings, [`infra/`](infra/) Terraform (scale-to-zero Azure Container Apps), and a CI-gated [`deploy.yml`](.github/workflows/deploy.yml) using SHA-pinned actions, passwordless Azure OIDC, and [`scripts/smoke.py`](scripts/smoke.py).
+- **Kill switch:** `AUTOMATION_PAUSED=true` stops `/ask` from calling the model within a minute, without a redeploy ([operations guide](docs/operations.md#pause-automation-kill-switch)).
 
 ## Adapting this for your team
 

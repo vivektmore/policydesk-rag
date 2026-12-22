@@ -250,7 +250,13 @@ def build_app(
         except Exception as exc:
             logger.warning("health check failed", extra={"fields": {"error": type(exc).__name__}})
             return JSONResponse({"status": "unavailable"}, status_code=503)
-        return JSONResponse({"status": "ok", "provider": active_llm.name})
+        return JSONResponse(
+            {
+                "status": "ok",
+                "provider": active_llm.name,
+                "automation": "paused" if settings.automation_paused else "on",
+            }
+        )
 
     @app.post("/ask", response_model=AskResponse)
     def ask(body: AskRequest, request: Request, response: Response) -> AskResponse | JSONResponse:
@@ -262,6 +268,12 @@ def build_app(
                 {"error": "rate limit exceeded"},
                 status_code=429,
                 headers={"Retry-After": retry_after},
+            )
+        if settings.automation_paused:
+            # Kill switch: no retrieval, no model call, nothing logged as an answer.
+            return JSONResponse(
+                {"error": "answers are paused; please contact the office directly"},
+                status_code=503,
             )
         now = datetime.now(UTC)
         try:

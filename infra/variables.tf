@@ -73,3 +73,9 @@ variable "budget_contact_emails" {
     error_message = "Provide at least one budget alert email."
   }
 }
+
+variable "automation_paused" {
+  description = "Kill switch: true pauses automated actions (see docs/operations.md)."
+  type        = bool
+  default     = false
+}

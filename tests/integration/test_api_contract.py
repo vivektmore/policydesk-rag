@@ -49,7 +49,7 @@ def test_index_and_health_endpoints() -> None:
 
     ok = client.get("/health")
     assert ok.status_code == 200
-    assert ok.json() == {"status": "ok", "provider": "fake"}
+    assert ok.json() == {"status": "ok", "provider": "fake", "automation": "on"}
 
     down = TestClient(build_app(cfg, _mock_engines(healthy=False))).get("/health")
     assert down.status_code == 503
@@ -451,3 +451,17 @@ def test_upload_without_key_gets_401_even_when_form_fields_are_missing() -> None
     res = client.post("/documents/upload", data={"source_id": "doc"})
     assert res.status_code == 401
     assert "detail" not in res.json()
+
+
+def test_kill_switch_stops_answers_but_not_reads() -> None:
+    cfg = make_test_settings().model_copy(update={"automation_paused": True})
+    llm = MagicMock()
+    llm.name = "fake"
+    client = TestClient(build_app(cfg, _mock_engines(), embedder=FakeEmbedder(64), llm=llm))
+
+    assert client.get("/health").json()["automation"] == "paused"
+    res = client.post("/ask", json={"question": "Can I keep a cat?"})
+    assert res.status_code == 503
+    assert "paused" in res.json()["error"]
+    assert not llm.method_calls
+    assert client.get("/").status_code == 200
