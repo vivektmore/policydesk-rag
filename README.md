@@ -32,7 +32,7 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 | **Observability** | Latency, tokens and cost of every question, in JSON logs and an append-only table; optional Langfuse tracing | [`tracing.py`](src/policydesk/tracing.py), [`log_setup.py`](src/policydesk/log_setup.py) |
 | **Scalability** | Scales to zero when idle and up to **one replica**, by design: the database runs beside the app and is temporary. Growing past it needs a managed Postgres and a shared rate limit | [`main.tf`](infra/main.tf) |
 | **Maintainability** | Strict types, about 92% branch coverage, 40 evaluation questions on every pull request, and a record of each major decision | [Numbers](#numbers), [Design decisions](#design-decisions) |
-| **Operational ownership** | A guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; budget alerts | [Operating the service](docs/operations.md), [`deploy.yml`](.github/workflows/deploy.yml) |
+| **Operational ownership** | A guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; failure and budget alerts | [Operating the service](docs/operations.md), [`deploy.yml`](.github/workflows/deploy.yml) |
 
 ## Architecture
 

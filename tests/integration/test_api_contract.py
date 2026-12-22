@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from policydesk.api import build_app
 from policydesk.auth import RateLimiter
 from policydesk.db import Engines
 from policydesk.errors import ConflictError, NotFoundError, ProviderError
+from policydesk.log_setup import JsonFormatter
 from policydesk.models import (
     AskResponse,
     Citation,
@@ -227,7 +230,9 @@ def test_documents_crud_auth_and_upload_validation() -> None:
         assert d_409.status_code == 409
 
 
-def test_ask_provider_failure_logs_error_row_and_returns_request_id() -> None:
+def test_ask_provider_failure_logs_error_row_and_returns_request_id(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     class DownEmbedder:
         name = "azure"
 
@@ -245,6 +250,11 @@ def test_ask_provider_failure_logs_error_row_and_returns_request_id() -> None:
     assert log.call_count == 1
     assert log.call_args.kwargs["outcome"] == QueryOutcome.ERROR
     assert log.call_args.kwargs["request_id"] == body["request_id"]
+    # The failure alert in infra/main.tf searches the log for this text.
+    lines = "\n".join(JsonFormatter().format(record) for record in caplog.records)
+    alert = Path("infra/main.tf").read_text(encoding="utf-8")
+    assert '"message": "provider error' in lines
+    assert '"message": "provider error' in alert
 
 
 def test_ask_success_logs_outcome_after_answer() -> None:
