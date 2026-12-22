@@ -14,6 +14,8 @@ Grounded document Q&A over property management policies with exact chunk citatio
 
 Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `section-hybrid` retrieval; the two model waits are sped up 3x, and the latency shown in the UI is real). The hosted instance is private, so the recording stands in for a live link.
 
+**Jump to:** [Architecture](#architecture) · [Quick start](#quick-start) · [Production readiness](#production-readiness) · [Deploy](#deploy-to-azure) · [Hire me](#hire-me)
+
 ## What it does
 
 - **Grounded answers with verifiable citations:** Every answer cites the exact `document`, `section`, `chunk_id`, and verbatim excerpt retrieved from Postgres. Post-generation verification strips invented chunk IDs and converts uncited claims into an explicit refusal.
