@@ -23,24 +23,6 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 - **Swappable model providers:** Clean `LLMProvider` and `Embedder` protocols support Azure OpenAI, local Ollama (no API keys required), and a deterministic `fake` provider for instant local startup and CI.
 - **Least-privilege Postgres roles & observability:** Read/write/admin role separation, append-only `query_log`, structured JSON logs with latency/tokens/USD cost, and optional self-hosted Langfuse tracing via `--profile tracing`.
 
-## Production readiness
-
-| Quality | What's in place | Where to look |
-|---|---|---|
-| **Security** | Admin routes need a hashed API key; separate read, write and admin database roles; document text is treated as untrusted; CI scans for secrets, known vulnerabilities and code issues (CodeQL) and lists every dependency (SBOM); a [security policy](SECURITY.md) explains how to report a problem | [`auth.py`](src/policydesk/auth.py), [`migrations/`](migrations/), [`ci.yml`](.github/workflows/ci.yml) |
-| **Resilience** | Retries within a total time budget; rate limiting; refuses rather than guesses when the answer or its citation is missing | [What breaks](#what-breaks--how-its-handled), [`providers.py`](src/policydesk/providers.py) |
-| **Observability** | Latency, tokens and cost of every question, in JSON logs and an append-only table; optional Langfuse tracing | [`tracing.py`](src/policydesk/tracing.py), [`log_setup.py`](src/policydesk/log_setup.py) |
-| **Scalability** | Scales to zero when idle and up to **one replica**, by design: the database runs beside the app and is temporary. Growing past it needs a managed Postgres and a shared rate limit | [`main.tf`](infra/main.tf) |
-| **Maintainability** | Strict types, about 92% branch coverage, 40 evaluation questions on every pull request, and a record of each major decision | [Numbers](#numbers), [Design decisions](#design-decisions) |
-| **Operational ownership** | A kill switch pauses the automation without a redeploy; a guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; failure and budget alerts | [Operating the service](docs/operations.md), [Kill switch](docs/operations.md#pause-automation-kill-switch), [`deploy.yml`](.github/workflows/deploy.yml) |
-
-Also in place:
-
-- **Log redaction:** query strings, auth headers, API keys, emails and phone numbers are removed before a log line is written ([`test_logging.py`](tests/unit/test_logging.py)).
-- **Grounding defenses:** document text is wrapped in escaped delimiters, weak matches are dropped, citations are checked after the answer is written ([`scoring.py`](src/policydesk/scoring.py)), uploads have a size limit, and the rate limit works behind a proxy.
-- **CI on every pull request:** ruff, `mypy --strict`, pytest with an 80% branch coverage floor on Postgres with pgvector, 40 retrieval and refusal checks, end-to-end tests on Docker Compose ([`tests/e2e/`](tests/e2e/)), gitleaks, pip-audit, a banned-word check, a Trivy image scan and Terraform checks ([`ci.yml`](.github/workflows/ci.yml)).
-- **Keyless Azure delivery:** local ports bind to `127.0.0.1`; deploys use pinned actions and Azure OIDC with no stored keys, then run a smoke test ([`infra/`](infra/), [`deploy.yml`](.github/workflows/deploy.yml), [`smoke.py`](scripts/smoke.py)).
-
 ## Architecture
 
 ```mermaid
@@ -55,6 +37,44 @@ flowchart LR
     GATE --> PROV["LLMProvider & Embedder\n(Azure OpenAI | Ollama | Fake)"]
     RAG --> TRACE["JSON Logs + Optional Langfuse (tracing.py)"]
     RAG --> LOG[("query_log\n(append-only)")]
+```
+
+## Tech stack
+
+- **API & Runtime:** Python 3.12, FastAPI, Uvicorn, Pydantic v2, `pydantic-settings`
+- **Data & Search:** PostgreSQL 16, `pgvector` (HNSW cosine index), Postgres `tsvector` (GIN index), SQLAlchemy 2.0, Alembic
+- **LLM & Ingestion:** `httpx`, `tenacity`, `pypdf`, Azure OpenAI / Ollama / Fake protocols
+- **Evaluation & Tracing:** Custom deterministic harness, optional Ragas (`--extra eval`), structured JSON logging, optional Langfuse
+- **Quality & Infra:** `uv` (`uv.lock`), `ruff`, `mypy --strict`, `pytest` + `pytest-cov` + Testcontainers, `gitleaks`, Docker, GitHub Actions, Terraform (Azure Container Apps)
+
+## Design decisions
+
+- [ADR 0001 — Postgres `pgvector` and hybrid RRF search](docs/adr/0001-postgres-pgvector-and-hybrid-search.md)
+- [ADR 0002 — Swappable `LLMProvider` and `Embedder` protocols (Azure OpenAI, Ollama, Fake)](docs/adr/0002-provider-protocol-azure-and-ollama.md)
+- [ADR 0003 — Section-aware chunking and idempotent SHA-256 re-ingestion](docs/adr/0003-chunking-and-idempotent-reingestion.md)
+- [ADR 0004 — Relevance threshold gate and post-generation citation verification](docs/adr/0004-citation-verification-and-refusal-gate.md)
+- [ADR 0005 — Self-hosted Langfuse local profile and lean Azure Container Apps sidecar](docs/adr/0005-langfuse-local-profile-and-azure-sidecar.md)
+
+## Project structure
+
+```text
+policydesk-rag/
+├── data/corpus/               # 8 synthetic Swanvik Property Management policy docs
+├── docs/
+│   ├── adr/                   # 5 Architecture Decision Records
+│   └── media/                 # README GIF
+├── evals/dataset.json         # 40 curated Q&A pairs (30 answerable, 10 unanswerable)
+├── infra/                     # Terraform for Azure Container Apps (scale to zero)
+├── migrations/                # Alembic schema + pgvector/tsvector + Postgres roles
+├── scripts/smoke.py           # Post-deploy /health and /ask smoke check
+├── src/policydesk/               # Flat application package (config, chunking, scoring, rag, api, cli)
+├── tests/
+│   ├── unit/                  # Pure logic, providers, auth, pipeline, CLI tests
+│   ├── integration/           # API contract, 40-question eval through Postgres, roles and grants
+│   └── e2e/                   # Live docker compose smoke tests
+├── compose.yaml               # Postgres + migrate + app (+ optional ollama & tracing profiles)
+├── Dockerfile                 # Multi-stage non-root Python 3.12 image
+└── pyproject.toml             # uv, ruff, mypy --strict, pytest-cov configuration
 ```
 
 ## Quick start
@@ -83,6 +103,20 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to ask questions, switch ret
   uv sync
   uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
   ```
+
+## API
+
+| Method & path | Auth | What it does |
+|---|---|---|
+| `GET /` | none | Web UI |
+| `GET /health` | none | `200` when the database answers, else `503` |
+| `POST /ask` | none (rate-limited per IP) | `{"question": "...", "strategy": "section-hybrid"}` → answer, citations, cost and latency |
+| `GET /documents` | none | Lists ingested documents with chunk counts |
+| `POST /documents` | `Authorization: Bearer <key>` | JSON `{"source_id", "title", "content"}` (Markdown) |
+| `POST /documents/upload` | `Authorization: Bearer <key>` | Multipart `source_id`, optional `title`, `file` (`.md` or text-based `.pdf`) |
+| `DELETE /documents/{source_id}` | `Authorization: Bearer <key>` | Removes a document and its chunks |
+
+`source_id` must match `^[a-z0-9][a-z0-9_-]{1,127}$`. Interactive docs are at `/docs`.
 
 ## What breaks & how it's handled
 
@@ -139,57 +173,23 @@ uv sync --extra eval
 uv run policydesk eval --strategies fixed-vector,section-vector,section-hybrid --ragas
 ```
 
-## Tech stack
+## Production readiness
 
-- **API & Runtime:** Python 3.12, FastAPI, Uvicorn, Pydantic v2, `pydantic-settings`
-- **Data & Search:** PostgreSQL 16, `pgvector` (HNSW cosine index), Postgres `tsvector` (GIN index), SQLAlchemy 2.0, Alembic
-- **LLM & Ingestion:** `httpx`, `tenacity`, `pypdf`, Azure OpenAI / Ollama / Fake protocols
-- **Evaluation & Tracing:** Custom deterministic harness, optional Ragas (`--extra eval`), structured JSON logging, optional Langfuse
-- **Quality & Infra:** `uv` (`uv.lock`), `ruff`, `mypy --strict`, `pytest` + `pytest-cov` + Testcontainers, `gitleaks`, Docker, GitHub Actions, Terraform (Azure Container Apps)
-
-## Project structure
-
-```text
-policydesk-rag/
-├── data/corpus/               # 8 synthetic Swanvik Property Management policy docs
-├── docs/
-│   ├── adr/                   # 5 Architecture Decision Records
-│   └── media/                 # README GIF
-├── evals/dataset.json         # 40 curated Q&A pairs (30 answerable, 10 unanswerable)
-├── infra/                     # Terraform for Azure Container Apps (scale to zero)
-├── migrations/                # Alembic schema + pgvector/tsvector + Postgres roles
-├── scripts/smoke.py           # Post-deploy /health and /ask smoke check
-├── src/policydesk/               # Flat application package (config, chunking, scoring, rag, api, cli)
-├── tests/
-│   ├── unit/                  # Pure logic, providers, auth, pipeline, CLI tests
-│   ├── integration/           # API contract, 40-question eval through Postgres, roles and grants
-│   └── e2e/                   # Live docker compose smoke tests
-├── compose.yaml               # Postgres + migrate + app (+ optional ollama & tracing profiles)
-├── Dockerfile                 # Multi-stage non-root Python 3.12 image
-└── pyproject.toml             # uv, ruff, mypy --strict, pytest-cov configuration
-```
-
-## Design decisions
-
-- [ADR 0001 — Postgres `pgvector` and hybrid RRF search](docs/adr/0001-postgres-pgvector-and-hybrid-search.md)
-- [ADR 0002 — Swappable `LLMProvider` and `Embedder` protocols (Azure OpenAI, Ollama, Fake)](docs/adr/0002-provider-protocol-azure-and-ollama.md)
-- [ADR 0003 — Section-aware chunking and idempotent SHA-256 re-ingestion](docs/adr/0003-chunking-and-idempotent-reingestion.md)
-- [ADR 0004 — Relevance threshold gate and post-generation citation verification](docs/adr/0004-citation-verification-and-refusal-gate.md)
-- [ADR 0005 — Self-hosted Langfuse local profile and lean Azure Container Apps sidecar](docs/adr/0005-langfuse-local-profile-and-azure-sidecar.md)
-
-## API
-
-| Method & path | Auth | What it does |
+| Quality | What's in place | Where to look |
 |---|---|---|
-| `GET /` | none | Web UI |
-| `GET /health` | none | `200` when the database answers, else `503` |
-| `POST /ask` | none (rate-limited per IP) | `{"question": "...", "strategy": "section-hybrid"}` → answer, citations, cost and latency |
-| `GET /documents` | none | Lists ingested documents with chunk counts |
-| `POST /documents` | `Authorization: Bearer <key>` | JSON `{"source_id", "title", "content"}` (Markdown) |
-| `POST /documents/upload` | `Authorization: Bearer <key>` | Multipart `source_id`, optional `title`, `file` (`.md` or text-based `.pdf`) |
-| `DELETE /documents/{source_id}` | `Authorization: Bearer <key>` | Removes a document and its chunks |
+| **Security** | Admin routes need a hashed API key; separate read, write and admin database roles; document text is treated as untrusted; CI scans for secrets, known vulnerabilities and code issues (CodeQL) and lists every dependency (SBOM); a [security policy](SECURITY.md) explains how to report a problem | [`auth.py`](src/policydesk/auth.py), [`migrations/`](migrations/), [`ci.yml`](.github/workflows/ci.yml) |
+| **Resilience** | Retries within a total time budget; rate limiting; refuses rather than guesses when the answer or its citation is missing | [What breaks](#what-breaks--how-its-handled), [`providers.py`](src/policydesk/providers.py) |
+| **Observability** | Latency, tokens and cost of every question, in JSON logs and an append-only table; optional Langfuse tracing | [`tracing.py`](src/policydesk/tracing.py), [`log_setup.py`](src/policydesk/log_setup.py) |
+| **Scalability** | Scales to zero when idle and up to **one replica**, by design: the database runs beside the app and is temporary. Growing past it needs a managed Postgres and a shared rate limit | [`main.tf`](infra/main.tf) |
+| **Maintainability** | Strict types, about 92% branch coverage, 40 evaluation questions on every pull request, and a record of each major decision | [Numbers](#numbers), [Design decisions](#design-decisions) |
+| **Operational ownership** | A kill switch pauses the automation without a redeploy; a guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; failure and budget alerts | [Operating the service](docs/operations.md), [Kill switch](docs/operations.md#pause-automation-kill-switch), [`deploy.yml`](.github/workflows/deploy.yml) |
 
-`source_id` must match `^[a-z0-9][a-z0-9_-]{1,127}$`. Interactive docs are at `/docs`.
+Also in place:
+
+- **Log redaction:** query strings, auth headers, API keys, emails and phone numbers are removed before a log line is written ([`test_logging.py`](tests/unit/test_logging.py)).
+- **Grounding defenses:** document text is wrapped in escaped delimiters, weak matches are dropped, citations are checked after the answer is written ([`scoring.py`](src/policydesk/scoring.py)), uploads have a size limit, and the rate limit works behind a proxy.
+- **CI on every pull request:** ruff, `mypy --strict`, pytest with an 80% branch coverage floor on Postgres with pgvector, 40 retrieval and refusal checks, end-to-end tests on Docker Compose ([`tests/e2e/`](tests/e2e/)), gitleaks, pip-audit, a banned-word check, a Trivy image scan and Terraform checks ([`ci.yml`](.github/workflows/ci.yml)).
+- **Keyless Azure delivery:** local ports bind to `127.0.0.1`; deploys use pinned actions and Azure OIDC with no stored keys, then run a smoke test ([`infra/`](infra/), [`deploy.yml`](.github/workflows/deploy.yml), [`smoke.py`](scripts/smoke.py)).
 
 ## Deploy to Azure
 
