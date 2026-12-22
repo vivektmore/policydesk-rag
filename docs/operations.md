@@ -54,6 +54,22 @@ sends an alert when requests fail, so add one on the query above before relying 
 | "provider error" in the log | The model is down, over its limit, or the key is wrong | Check the detail in the log line, then the key (below) |
 | Callers get 429 | They passed `RATE_LIMIT_PER_MINUTE` | Raise it only if the traffic is genuine |
 
+## Pause automation (kill switch)
+
+Set `AUTOMATION_PAUSED=true` to stop automated actions within about a minute, without building or deploying a new image.
+
+- **What stops:** `/ask` stops retrieving and calling the model and returns HTTP 503 with a message to contact the office; nothing is spent on the model.
+- **What keeps working:** the web page, listing documents, admin uploads and deletes, and the health check.
+
+In Azure, change the setting on the running app (this starts a new revision of the same image):
+
+```bash
+az containerapp update --name <app-name> --resource-group <resource-group> \
+  --set-env-vars AUTOMATION_PAUSED=true
+```
+
+Also set `automation_paused = true` in your `terraform.tfvars`, so the next `terraform apply` keeps it paused. Set both back to `false` to resume. `GET /health` reports `"automation": "paused"` while the switch is on.
+
 ## Rolling back
 
 Every release has an image tagged with its commit. Point the app at the last good one:
