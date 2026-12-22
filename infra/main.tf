@@ -273,6 +273,63 @@ resource "azurerm_role_assignment" "deploy" {
   skip_service_principal_aad_check = true
 }
 
+# Failure alert: an email when the app logs a failure.
+resource "azurerm_monitor_action_group" "owner" {
+  name                = "ag-policydesk-rag"
+  resource_group_name = azurerm_resource_group.main.name
+  short_name          = "policydesk"
+  tags                = var.tags
+
+  dynamic "email_receiver" {
+    for_each = var.budget_contact_emails
+    content {
+      name                    = "owner-${email_receiver.key}"
+      email_address           = email_receiver.value
+      use_common_alert_schema = true
+    }
+  }
+}
+
+resource "azurerm_monitor_scheduled_query_rules_alert_v2" "failures" {
+  name                = "alert-policydesk-rag-failures"
+  display_name        = "policydesk-rag: the app logged a failure"
+  description         = "What to do: docs/operations.md, When something is wrong."
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  scopes              = [azurerm_log_analytics_workspace.main.id]
+  severity            = 1
+  tags                = var.tags
+
+  # The window is longer than the interval, so a line that arrives late is still counted.
+  evaluation_frequency = "PT15M"
+  window_duration      = "PT30M"
+
+  # One email when failures start and one when they stop, not one per check.
+  auto_mitigation_enabled = true
+
+  # The log table exists only once a container has written to it, so on the first apply Azure
+  # would refuse the query.
+  skip_query_validation = true
+
+  criteria {
+    # A provider outage is logged as a warning, so its message counts too.
+    # Tests check these texts against the app's real log lines.
+    query                   = <<-KQL
+      ContainerAppConsoleLogs_CL
+      | where ContainerAppName_s == "ca-policydesk-rag"
+      | where Log_s contains '"level": "ERROR"'
+          or Log_s contains '"message": "provider error'
+    KQL
+    time_aggregation_method = "Count"
+    operator                = "GreaterThan"
+    threshold               = 0
+  }
+
+  action {
+    action_groups = [azurerm_monitor_action_group.owner.id]
+  }
+}
+
 # Budget alerts on this project's resource group, set before the first deploy.
 resource "azurerm_consumption_budget_resource_group" "monthly" {
   name              = "budget-${azurerm_resource_group.main.name}"
