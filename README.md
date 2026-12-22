@@ -32,7 +32,14 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 | **Observability** | Latency, tokens and cost of every question, in JSON logs and an append-only table; optional Langfuse tracing | [`tracing.py`](src/policydesk/tracing.py), [`log_setup.py`](src/policydesk/log_setup.py) |
 | **Scalability** | Scales to zero when idle and up to **one replica**, by design: the database runs beside the app and is temporary. Growing past it needs a managed Postgres and a shared rate limit | [`main.tf`](infra/main.tf) |
 | **Maintainability** | Strict types, about 92% branch coverage, 40 evaluation questions on every pull request, and a record of each major decision | [Numbers](#numbers), [Design decisions](#design-decisions) |
-| **Operational ownership** | A kill switch pauses the automation without a redeploy; a guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; failure and budget alerts | [Operating the service](docs/operations.md), [`deploy.yml`](.github/workflows/deploy.yml) |
+| **Operational ownership** | A kill switch pauses the automation without a redeploy; a guide for health checks, logs, common faults, rollback and key changes; releases wait for CI; failure and budget alerts | [Operating the service](docs/operations.md), [Kill switch](docs/operations.md#pause-automation-kill-switch), [`deploy.yml`](.github/workflows/deploy.yml) |
+
+Also in place:
+
+- **Log redaction:** query strings, auth headers, API keys, emails and phone numbers are removed before a log line is written ([`test_logging.py`](tests/unit/test_logging.py)).
+- **Grounding defenses:** document text is wrapped in escaped delimiters, weak matches are dropped, citations are checked after the answer is written ([`scoring.py`](src/policydesk/scoring.py)), uploads have a size limit, and the rate limit works behind a proxy.
+- **CI on every pull request:** ruff, `mypy --strict`, pytest with an 80% branch coverage floor on Postgres with pgvector, 40 retrieval and refusal checks, end-to-end tests on Docker Compose ([`tests/e2e/`](tests/e2e/)), gitleaks, pip-audit, a banned-word check, a Trivy image scan and Terraform checks ([`ci.yml`](.github/workflows/ci.yml)).
+- **Keyless Azure delivery:** local ports bind to `127.0.0.1`; deploys use pinned actions and Azure OIDC with no stored keys, then run a smoke test ([`infra/`](infra/), [`deploy.yml`](.github/workflows/deploy.yml), [`smoke.py`](scripts/smoke.py)).
 
 ## Architecture
 
@@ -215,14 +222,6 @@ The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-smal
 - Server-Sent Events (SSE) token streaming in `/ask` and the web UI
 - Document-level RBAC / multi-tenant property isolation
 - **Data retention:** the query log keeps the first 200 characters of each question, which can include a tenant's own details. Before real use, agree a retention period with the client (for example 30 days, in line with GDPR or India's DPDP Act) and add a scheduled purge of old `query_log` rows.
-
-## Production & engineering standards
-
-- **Privacy-safe structured logging:** A shared redaction filter ([`log_setup.py`](src/policydesk/log_setup.py)) scrubs URL query strings, `Authorization` headers, API keys, emails, and phone numbers before log emission, verified by unit tests ([`test_logging.py`](tests/unit/test_logging.py)).
-- **Grounding & prompt-injection defenses:** Escaped `<source>` data delimiters, retrieval relevance floors, post-generation citation verification ([`scoring.py`](src/policydesk/scoring.py)), bounded ASGI upload limits (`413`), and proxy-aware IP rate limiting (`TRUSTED_PROXY_HOPS`) protect the service at runtime without holding database transactions across LLM calls.
-- **Full-stack automated verification & measured evals:** Every pull request runs `ruff`, `mypy --strict`, `pytest` (`>= 80%` branch coverage gate with Testcontainers `pgvector`), 40-question deterministic retrieval/refusal checks, Docker Compose end-to-end tests ([`tests/e2e/`](tests/e2e/)), and `gitleaks` secret scanning ([`ci.yml`](.github/workflows/ci.yml)).
-- **Least-privilege data & CI-gated Azure delivery:** Separate Postgres read/write/admin roles with an append-only `query_log` ([`migrations/`](migrations/)), loopback-only Compose bindings, [`infra/`](infra/) Terraform (scale-to-zero Azure Container Apps), and a CI-gated [`deploy.yml`](.github/workflows/deploy.yml) using SHA-pinned actions, passwordless Azure OIDC, and [`scripts/smoke.py`](scripts/smoke.py).
-- **Kill switch:** `AUTOMATION_PAUSED=true` stops `/ask` from calling the model within a minute, without a redeploy ([operations guide](docs/operations.md#pause-automation-kill-switch)).
 
 ## Adapting this for your team
 
