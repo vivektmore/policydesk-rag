@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from policydesk.auth import DailyLimit, RateLimiter, parse_bearer, verify_api_key
+from policydesk.chat import add_chat_routes, chat_reply
 from policydesk.config import Settings
 from policydesk.db import Engines
 from policydesk.errors import (
@@ -37,6 +38,8 @@ from policydesk.ingest import (
 from policydesk.models import (
     AskRequest,
     AskResponse,
+    ChatReply,
+    ChatRequest,
     ChunkingMode,
     DocumentListResponse,
     IngestRequest,
@@ -45,7 +48,13 @@ from policydesk.models import (
     Strategy,
 )
 from policydesk.providers import Embedder, LLMProvider, build_providers
-from policydesk.rag import answer_question, outcome_for, write_query_log
+from policydesk.rag import (
+    answer_question,
+    make_retrieve,
+    outcome_for,
+    run_rag,
+    write_query_log,
+)
 from policydesk.retrieval import retriever_for
 from policydesk.scoring import RetrievedChunk
 from policydesk.tracing import Tracer
@@ -189,6 +198,7 @@ def build_app(
     active_embedder = embedder or default_embedder
     active_llm = llm or default_llm
     active_limiter = limiter or RateLimiter(settings.rate_limit_per_minute)
+    chat_limiter = RateLimiter(settings.chat_rate_limit_per_minute)
     daily_limit = DailyLimit(settings.daily_question_limit)
     active_tracer = tracer or Tracer(settings)
 
@@ -340,6 +350,35 @@ def build_app(
                 "query_log write failed",
                 extra={"fields": {"request_id": request_id, "error": type(exc).__name__}},
             )
+
+    def _answer_chat(body: ChatRequest, request: Request) -> ChatReply | JSONResponse:
+        if (stopped := _why_not_now(request, chat_limiter)) is not None:
+            return stopped
+        strategy = Strategy.SECTION_HYBRID
+        logged = AskRequest(question=body.question, strategy=strategy)
+        now = datetime.now(UTC)
+        retriever = _SessionScopedRetriever(engines, strategy, settings.rrf_k)
+        try:
+            result = run_rag(
+                question=body.question,
+                previous_question=body.previous_question,
+                strategy=strategy,
+                settings=settings,
+                embedder=active_embedder,
+                llm=active_llm,
+                tracer=active_tracer,
+                retrieve=make_retrieve(None, strategy, settings, retriever),
+            )
+        except ProviderError as exc:
+            if exc.request_id is None:
+                exc.request_id = uuid.uuid4().hex
+            _log_query(logged, exc.request_id, now, QueryOutcome.ERROR, None)
+            raise
+        response = result.response
+        _log_query(logged, response.request_id, now, outcome_for(response), response)
+        return chat_reply(result)
+
+    add_chat_routes(app, settings, _answer_chat)
 
     @app.get("/documents", response_model=DocumentListResponse)
     def get_documents() -> DocumentListResponse:
