@@ -288,3 +288,40 @@ def test_azure_llm_sends_zero_temperature_by_default() -> None:
 
 def test_azure_llm_omits_temperature_when_unset() -> None:
     assert "temperature" not in _azure_payload_sent(azure_openai_temperature=None)
+
+
+def test_azure_llm_caps_the_answer_length_unless_unset() -> None:
+    assert _azure_payload_sent()["max_completion_tokens"] == 800
+    assert "max_completion_tokens" not in _azure_payload_sent(llm_max_output_tokens=None)
+
+
+def test_ollama_llm_caps_the_answer_length_unless_unset() -> None:
+    reply = {"message": {"content": '{"answer":"ok"}'}}
+    for cap, expected in ((300, 300), (None, None)):
+        cfg = make_test_settings(provider="ollama", llm_max_output_tokens=cap)
+        with patch(
+            "policydesk.providers.httpx.post", return_value=_mock_response(200, reply)
+        ) as post:
+            OllamaLLM(cfg).generate("sys", "user")
+        assert post.call_args.kwargs["json"]["options"].get("num_predict") == expected
+
+
+def test_answer_cut_off_by_the_cap_is_a_refusal_not_an_outage(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    half = '{"answer":"The deposit is $3'
+    azure = {
+        "choices": [{"finish_reason": "length", "message": {"content": half}}],
+        "usage": {"prompt_tokens": 50, "completion_tokens": 800},
+    }
+    with patch("policydesk.providers.httpx.post", return_value=_mock_response(200, azure)):
+        res = AzureOpenAILLM(_azure_cfg()).generate("sys", "user")
+    assert res.parsed.refused is True
+    assert res.parsed.answer == ""
+    assert res.tokens_out == 800  # still counted in the cost
+
+    ollama = {"done_reason": "length", "message": {"content": half}, "eval_count": 800}
+    with patch("policydesk.providers.httpx.post", return_value=_mock_response(200, ollama)):
+        res = OllamaLLM(make_test_settings(provider="ollama")).generate("sys", "user")
+    assert res.parsed.refused is True
+    assert sum("LLM_MAX_OUTPUT_TOKENS" in r.getMessage() for r in caplog.records) == 2

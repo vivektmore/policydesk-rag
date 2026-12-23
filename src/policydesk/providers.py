@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import logging
 import math
 import re
 import time
@@ -22,6 +23,8 @@ from tenacity import (
 from policydesk.config import Settings
 from policydesk.errors import ProviderError
 from policydesk.models import RawLLMAnswer
+
+logger = logging.getLogger("policydesk.providers")
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 EMBED_BATCH_SIZE = 64
@@ -97,6 +100,16 @@ def _parse_llm_json(raw_text: str) -> RawLLMAnswer:
         return RawLLMAnswer.model_validate(data)
     except Exception as exc:
         raise ProviderError(f"model returned invalid JSON response: {exc}") from exc
+
+
+def _cut_off_answer(tokens_in: int, tokens_out: int) -> LLMResult:
+    """An answer that hit the length cap is incomplete, so it counts as a refusal."""
+    logger.warning(
+        "answer cut off by LLM_MAX_OUTPUT_TOKENS", extra={"fields": {"tokens_out": tokens_out}}
+    )
+    return LLMResult(
+        parsed=RawLLMAnswer(answer="", refused=True), tokens_in=tokens_in, tokens_out=tokens_out
+    )
 
 
 def _token_hash_vector(text: str, dims: int) -> list[float]:
@@ -352,6 +365,7 @@ class AzureOpenAILLM:
         self._version = settings.azure_openai_api_version
         self._deployment = settings.azure_openai_chat_deployment
         self._temperature = settings.azure_openai_temperature
+        self._max_output_tokens = settings.llm_max_output_tokens
         self._timeout = settings.llm_timeout_seconds
         self._retries = settings.llm_max_retries
         self._budget = settings.llm_total_budget_seconds
@@ -374,6 +388,8 @@ class AzureOpenAILLM:
         }
         if self._temperature is not None:
             body["temperature"] = self._temperature
+        if self._max_output_tokens is not None:
+            body["max_completion_tokens"] = self._max_output_tokens
         data = _post_json(
             url,
             body,
@@ -384,12 +400,16 @@ class AzureOpenAILLM:
         )
         payload: Any = data
         try:
-            content = payload["choices"][0]["message"]["content"]
+            choice = payload["choices"][0]
+            content = choice["message"]["content"]
+            cut_off = choice.get("finish_reason") == "length"
             usage = payload.get("usage")
             tokens_in = int(usage.get("prompt_tokens", 0)) if isinstance(usage, dict) else 0
             tokens_out = int(usage.get("completion_tokens", 0)) if isinstance(usage, dict) else 0
         except _SHAPE_ERRORS as exc:
             raise ProviderError("Azure chat response was malformed") from exc
+        if cut_off:
+            return _cut_off_answer(tokens_in, tokens_out)
         if not isinstance(content, str):
             raise ProviderError("Azure chat response had no text content")
         return LLMResult(
@@ -435,6 +455,7 @@ class OllamaLLM:
     def __init__(self, settings: Settings) -> None:
         self._base = settings.ollama_base_url.rstrip("/")
         self._model = settings.ollama_chat_model
+        self._max_output_tokens = settings.llm_max_output_tokens
         self._timeout = settings.llm_timeout_seconds
         self._retries = settings.llm_max_retries
         self._budget = settings.llm_total_budget_seconds
@@ -444,13 +465,16 @@ class OllamaLLM:
         return "ollama"
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResult:
+        options: dict[str, object] = {"temperature": 0.0}
+        if self._max_output_tokens is not None:
+            options["num_predict"] = self._max_output_tokens
         data = _post_json(
             f"{self._base}/api/chat",
             {
                 "model": self._model,
                 "stream": False,
                 "format": "json",
-                "options": {"temperature": 0.0},
+                "options": options,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -468,6 +492,8 @@ class OllamaLLM:
         raw_out = data.get("eval_count", 0)
         tokens_in = raw_in if isinstance(raw_in, int) else 0
         tokens_out = raw_out if isinstance(raw_out, int) else 0
+        if data.get("done_reason") == "length":
+            return _cut_off_answer(tokens_in, tokens_out)
         return LLMResult(
             parsed=_parse_llm_json(str(message["content"])),
             tokens_in=tokens_in,

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from policydesk.auth import RateLimiter, parse_bearer, verify_api_key
+from policydesk.auth import DailyLimit, RateLimiter, parse_bearer, verify_api_key
 from policydesk.config import Settings
 from policydesk.db import Engines
 from policydesk.errors import (
@@ -189,6 +189,7 @@ def build_app(
     active_embedder = embedder or default_embedder
     active_llm = llm or default_llm
     active_limiter = limiter or RateLimiter(settings.rate_limit_per_minute)
+    daily_limit = DailyLimit(settings.daily_question_limit)
     active_tracer = tracer or Tracer(settings)
 
     @asynccontextmanager
@@ -258,23 +259,39 @@ def build_app(
             }
         )
 
-    @app.post("/ask", response_model=AskResponse)
-    def ask(body: AskRequest, request: Request, response: Response) -> AskResponse | JSONResponse:
+    def _why_not_now(request: Request, limiter: RateLimiter) -> JSONResponse | None:
+        """Checks before any paid work: the caller's limit, the kill switch, the day's limit."""
         client_ip = _client_key(request, settings.trusted_proxy_hops)
         now_mono = time.monotonic()
-        if not active_limiter.allow(client_ip, now_mono):
-            retry_after = str(active_limiter.retry_after(client_ip, now_mono))
+        if not limiter.allow(client_ip, now_mono):
             return JSONResponse(
-                {"error": "rate limit exceeded"},
+                {"error": "rate limit exceeded", "code": "rate_limit"},
                 status_code=429,
-                headers={"Retry-After": retry_after},
+                headers={"Retry-After": str(limiter.retry_after(client_ip, now_mono))},
             )
         if settings.automation_paused:
             # Kill switch: no retrieval, no model call, nothing logged as an answer.
             return JSONResponse(
-                {"error": "answers are paused; please contact the office directly"},
+                {
+                    "error": "answers are paused; please contact the office directly",
+                    "code": "paused",
+                },
                 status_code=503,
             )
+        now = datetime.now(UTC)
+        if not daily_limit.allow(now):
+            logger.warning("daily question limit reached")
+            return JSONResponse(
+                {"error": "the daily question limit is reached", "code": "daily_limit"},
+                status_code=429,
+                headers={"Retry-After": str(daily_limit.retry_after(now))},
+            )
+        return None
+
+    @app.post("/ask", response_model=AskResponse)
+    def ask(body: AskRequest, request: Request, response: Response) -> AskResponse | JSONResponse:
+        if (stopped := _why_not_now(request, active_limiter)) is not None:
+            return stopped
         now = datetime.now(UTC)
         try:
             result = answer_question(

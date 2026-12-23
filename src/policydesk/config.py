@@ -1,13 +1,20 @@
 """Application settings loaded from environment variables (12-factor)."""
 
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Values published in .env.example and the defaults below; production refuses them.
 LOCAL_BOOTSTRAP_API_KEY = "pdk_local_development_key_not_secret"
 LOCAL_DB_PASSWORDS = ("local-read-pw", "local-write-pw", "policydesk:policydesk@")
+
+# One exact web address, scheme and host with an optional port. These values go into a
+# security header, so nothing else (paths, wildcards, spaces, semicolons) may pass.
+_LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
+_HTTPS_SITE_RE = re.compile(rf"https://{_LABEL}(?:\.{_LABEL})*(?::(?P<port>\d{{1,5}}))?")
+_LOCAL_SITE_RE = re.compile(r"http://(?:localhost|127\.0\.0\.1)(?::(?P<port>\d{1,5}))?")
 
 
 class Settings(BaseSettings):
@@ -22,6 +29,11 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     rate_limit_per_minute: int = Field(default=60, ge=1, le=10000)
+    # Questions a day across every caller of /ask and the chat, so strangers can't run up a bill.
+    daily_question_limit: int = Field(default=500, ge=1, le=1_000_000)
+    # Websites that may show the chat window, comma-separated. Empty turns the chat off.
+    chat_allowed_sites: Annotated[tuple[str, ...], NoDecode] = ()
+    chat_rate_limit_per_minute: int = Field(default=10, ge=1, le=10000)
     # Kill switch: true stops /ask from calling the model, without a redeploy.
     automation_paused: bool = False
     # Reverse proxies in front of the app that append to X-Forwarded-For (Azure Container Apps
@@ -71,6 +83,10 @@ class Settings(BaseSettings):
     # fails fast instead of holding a worker thread for attempts x timeout.
     llm_total_budget_seconds: float = Field(default=40.0, ge=1.0, le=300.0)
 
+    # Longest answer the model may write. Reasoning models count their hidden thinking too, so
+    # they need a higher value; set it empty to send no limit.
+    llm_max_output_tokens: int | None = Field(default=800, ge=16, le=100_000)
+
     price_input_per_1m_usd: float = Field(default=0.15, ge=0.0)
     price_output_per_1m_usd: float = Field(default=0.60, ge=0.0)
     price_embed_per_1m_usd: float = Field(default=0.02, ge=0.0)
@@ -79,9 +95,18 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str = "http://localhost:3000"
 
-    @field_validator("azure_openai_temperature", mode="before")
+    @field_validator("chat_allowed_sites", mode="before")
     @classmethod
-    def _empty_temperature_is_unset(cls, value: object) -> object:
+    def _split_sites(cls, value: object) -> object:
+        parts = value.split(",") if isinstance(value, str) else value
+        if not isinstance(parts, list | tuple):
+            return value
+        cleaned = (str(p).strip(" ").removesuffix("/").lower() for p in parts)
+        return tuple(p for p in cleaned if p)
+
+    @field_validator("azure_openai_temperature", "llm_max_output_tokens", mode="before")
+    @classmethod
+    def _empty_is_unset(cls, value: object) -> object:
         return None if value == "" else value
 
     @model_validator(mode="after")
@@ -96,9 +121,22 @@ class Settings(BaseSettings):
                 raise ValueError("AZURE_OPENAI_API_KEY is required when PROVIDER=azure")
         if self.min_hybrid_vector_floor > self.min_vector_similarity:
             raise ValueError("MIN_HYBRID_VECTOR_FLOOR must be <= MIN_VECTOR_SIMILARITY")
+        for site in self.chat_allowed_sites:
+            self._check_chat_site(site)
         if self.app_env == "production":
             self._refuse_public_defaults()
         return self
+
+    def _check_chat_site(self, site: str) -> None:
+        match = _HTTPS_SITE_RE.fullmatch(site)
+        if match is None and self.app_env == "local":
+            match = _LOCAL_SITE_RE.fullmatch(site)
+        if match is None or int(match["port"] or 0) > 65535:
+            raise ValueError(
+                f"CHAT_ALLOWED_SITES: {site!r} must be one exact address such as "
+                "https://www.example.com (no path or wildcard; http only for localhost "
+                "with APP_ENV=local)"
+            )
 
     def _refuse_public_defaults(self) -> None:
         problems: list[str] = []
