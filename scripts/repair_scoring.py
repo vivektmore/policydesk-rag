@@ -14,19 +14,23 @@ _NOT = r"(?:not|n't|cannot)"
 # "you cannot list your apartment" or "water is not included" still count as answers.
 _DECLINE_RES = (
     re.compile(
-        r"\b(?:sources|documents|policies|materials|excerpts|information provided)\b"
+        r"\b(?:sources|documents|policies|materials|excerpts|information)\b"
         rf"[^.]{{0,40}}?{_NOT} (?:\w+ )?"
-        r"(?:mention|specify|include|contain|provide|state|say|cover|list|give|address|answer|have)"
+        r"(?:mention|specify|include|contain|provide|state|say|cover|list|give|address|answer|have|"
+        r"confirm|identify)"
     ),
     re.compile(
-        rf"\b(?:source|document|policy|index|schedule)\b[^.]{{0,40}}?{_NOT} (?:\w+ )?"
-        r"(?:mention|specify|state|say)\b"
+        rf"\b(?:source|document|policy|guide|index|schedule)\b[^.]{{0,40}}?{_NOT} (?:\w+ )?"
+        r"(?:mention|specify|state|say|list)\b"
     ),
     re.compile(
         r"\bi (?:do not|don't|cannot|can't|could not|couldn't|am unable to|was unable to) "
         r"(?:\w+ )?(?:have|find|see|know|answer|determine|provide)\b"
     ),
     re.compile(rf"{_NOT} (?:\w+ )?(?:specified|mentioned|stated)\b"),
+    re.compile(
+        rf"{_NOT} (?:\w+ )?(?:listed|given|included|provided) in the (?:provided|sources)\b"
+    ),
     re.compile(r"\bno (?:\w+ ){0,2}?(?:information|details|mention|record)\b"),
 )
 

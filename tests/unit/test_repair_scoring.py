@@ -63,6 +63,13 @@ def test_contains_value(text: str, value: str, expected: bool) -> None:
         "The policy does not specify a car wash fee.",
         "The car wash fee is not specified.",
         "I cannot find a car wash fee.",
+        # Wordings gpt-6.1-terra used on 2026-12-23
+        "The provided amenities guide does not specify the sauna\u2019s opening hours.",
+        "The provided amenities guide does not list the rooftop lounge Wi-Fi password.",
+        "Form SW-399 is not listed in the provided forms index, so its purpose is unknown.",
+        "The provided information does not list the base rent for unit type D4.",
+        "The base rent for unit type D4 is not listed in the provided information.",
+        "The sources do not confirm the sofa pickup cost for Swanvik Commons.",
         "",
     ],
 )
@@ -84,6 +91,7 @@ def test_refused_flag_counts_as_declined() -> None:
         "The pet policy does not cover fish tanks, so they are free.",
         "Do not give your key to a contractor.",
         "Water is not included in the rent.",
+        "Your sister is not listed on the lease, so she can stay 12 nights.",
     ],
 )
 def test_real_answers_are_not_declined(answer: str) -> None:
