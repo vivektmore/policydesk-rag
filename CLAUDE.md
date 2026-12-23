@@ -13,6 +13,7 @@ Swanvik Property Management is a fictional residential property management compa
 - Ingest a local Markdown or PDF file: `uv run policydesk ingest path/to/policy.md`
 - Create an API key: `uv run policydesk create-key --name <name>`
 - Run evals: `uv run policydesk eval --strategies fixed-vector,section-vector,section-hybrid` (add `--ragas` with `--extra eval` and `PROVIDER=azure` or `ollama`)
+- Repair evaluation (needs Docker and `PROVIDER=azure`; paid calls; results behind `docs/rag-repair.md`): `uv run python -m scripts.repair_eval --order by_section,current_only,hybrid_top5,grounded` (add `--held-back`)
 - Tests (needs Docker for Postgres tests): `uv run pytest` (coverage gate 80%)
 - Unit tests only: `uv run pytest tests/unit --no-cov`
 - End-to-end (needs compose stack up): `POLICYDESK_URL=http://localhost:8000 POLICYDESK_API_KEY=<key> uv run pytest -m e2e tests/e2e --no-cov`
@@ -27,7 +28,7 @@ Swanvik Property Management is a fictional residential property management compa
   - `providers.py` LLM & Embedder Protocols (Azure OpenAI, Ollama, Fake); `rag.py` orchestration
   - `ingest.py` Markdown/PDF idempotent ingestion; `auth.py`, `tracing.py`; `db.py`, `models.py`, `config.py`, `errors.py`, `bootstrap.py`
   - `prompts/qa_v1.txt` versioned prompt template; `static/index.html` lightweight UI
-- `data/corpus/` 8 synthetic Swanvik Property Management policy docs; `evals/` 40-question eval dataset
+- `data/corpus/` 8 synthetic Swanvik Property Management policy docs; `evals/` 40-question eval dataset; `evals/repair/` separate documents, questions and results for `scripts/repair_eval.py` (never loaded by the app; don't edit `results*.json` by hand)
 - `migrations/` Alembic + pgvector schema and role grants; `tests/{unit,integration,e2e}/`; `infra/` Terraform; `docs/adr/`, `docs/media/` (README GIF)
 
 ## Conventions

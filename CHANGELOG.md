@@ -6,6 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Show how a faulty assistant was repaired, with scores for each fix
 - Email the owner when the app fails (#42)
 - Add kill switch, CodeQL, SBOM, Terraform updates and security policy (#35)
 - Add PII/secret log redaction, sync uv 0.14.0, and prepare SCA/Trivy workflow parity (#22)
@@ -86,4 +87,3 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Stop Dependabot proposing langfuse major upgrades (#9)
 - Ignore media-src working files (#8)
-
