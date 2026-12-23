@@ -149,3 +149,21 @@ def test_tally_separates_wrong_answers_from_errors() -> None:
     assert (counts.correct, counts.answerable) == (1, 5)
     assert (counts.made_up, counts.unanswerable) == (1, 2)
     assert (counts.out_of_date, counts.wrongly_refused, counts.errors) == (1, 1, 2)
+
+
+@pytest.mark.parametrize(
+    "old", ["50 pounds", "50-pound", "50\u2011pound", "50 lb", "50 lbs", "50lb"]
+)
+def test_an_old_weight_is_out_of_date_however_it_is_written(old: str) -> None:
+    q = RepairQuestion(
+        id="w",
+        question="What is the weight limit?",
+        facts=(("45 pounds",),),
+        outdated=("50 pounds",),
+        answerable=True,
+        held_back=False,
+    )
+    answer = f"The 2025 policy has a {old} limit; another policy lists 45 pounds."
+    assert judge(q, answer, False, []) is Cause.OUT_OF_DATE
+    assert judge(q, "The limit is 45 lb.", False, []) is None
+    assert judge(q, "The limit is 150 pounds or 45 lb.", False, []) is None

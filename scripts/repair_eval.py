@@ -194,7 +194,8 @@ def _ask(
             if "429" in str(exc) and attempt < RATE_LIMIT_ATTEMPTS:
                 time.sleep(RATE_LIMIT_WAIT_S * attempt)
                 continue
-            return {**row, "answer": None, "refused": None, "cause": "error"}
+            failed = {"answer": None, "refused": None, "cause": "error"}
+            return {**row, **failed, "reason": str(exc)}
         cause = judge(q, answer, refused, [c.content for c in chunks])
         return {**row, "answer": answer, "refused": refused, "cause": cause and cause.value}
     raise AssertionError("unreachable")
@@ -256,9 +257,16 @@ def measure(
                         zip(questions, found, strict=True),
                     )
                 )
+            # Printed only: a reason can hold the endpoint, and the results file is published.
+            reasons = Counter(row.pop("reason") for row in rows if "reason" in row)
+            if not answers and sum(reasons.values()) == len(rows):
+                reason = " ".join(reasons.most_common(1)[0][0].split())
+                raise SystemExit(f"Every model call failed, so nothing was saved: {reason}")
             answers += [{"run": number, **row} for row in rows]
             tallies.append(asdict(_count(questions, rows)))
             print(f"{label}, run {number}: {tallies[-1]}", flush=True)
+            for reason, count in reasons.items():
+                print(f"  {count} failed: {reason}", flush=True)
         results["steps"].append(
             {"step": label, "config": asdict(config), "runs": tallies, "answers": answers}
         )
@@ -320,6 +328,8 @@ def _throwaway_database(settings: Settings) -> Iterator[Engine]:
 
 
 def run(settings: Settings, *, order: Sequence[str], runs: int, held_back: bool, out: Path) -> None:
+    if not out.parent.is_dir():
+        raise SystemExit(f"The folder for the results does not exist: {out.parent}")
     steps = ladder(order)
     if held_back:
         steps = [steps[0], steps[-1]]

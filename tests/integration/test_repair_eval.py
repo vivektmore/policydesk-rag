@@ -141,6 +141,66 @@ def test_failed_call_is_an_error_not_a_wrong_answer(
     assert counts["answerable"] + counts["unanswerable"] == 30 - errors
 
 
+class _AlwaysBroken(FakeLLMProvider):
+    def generate(self, system_prompt: str, user_prompt: str) -> LLMResult:
+        raise ProviderError("provider request failed with status 400")
+
+
+@pytest.mark.postgres
+def test_stops_with_the_reason_when_every_first_call_fails(
+    pg_container_settings: tuple[Settings, Engine, Engines],
+) -> None:
+    cfg, engine, _ = pg_container_settings
+    with pytest.raises(SystemExit, match="status 400") as stopped:
+        measure(
+            engine,
+            cfg,
+            FakeEmbedder(cfg.embedding_dimensions),
+            _AlwaysBroken(),
+            steps=ladder(ORDER),
+            runs=3,
+            held_back=False,
+        )
+    assert "\n" not in str(stopped.value)
+
+
+@pytest.mark.postgres
+def test_failure_reason_is_printed_but_not_saved(
+    pg_container_settings: tuple[Settings, Engine, Engines],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Provider messages can hold the endpoint, and the results file is published."""
+    cfg, engine, _ = pg_container_settings
+    results = measure(
+        engine,
+        cfg,
+        FakeEmbedder(cfg.embedding_dimensions),
+        _BrokenOnce("no answer from https://private-name.example"),
+        steps=ladder(ORDER)[:1],
+        runs=1,
+        held_back=False,
+    )
+    assert "1 failed: no answer from https://private-name.example" in capsys.readouterr().out
+    assert "private-name" not in json.dumps(results)
+
+
+def test_missing_output_folder_stops_before_any_work(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def no_database(*_: object) -> None:
+        raise AssertionError("no work may start without a place for the results")
+
+    monkeypatch.setattr(repair_eval, "_throwaway_database", no_database)
+    with pytest.raises(SystemExit, match="folder"):
+        repair_eval.run(
+            make_test_settings(),
+            order=ORDER,
+            runs=1,
+            held_back=False,
+            out=tmp_path / "missing" / "r.json",
+        )
+
+
 def test_missing_docker_stops_before_any_model_call(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

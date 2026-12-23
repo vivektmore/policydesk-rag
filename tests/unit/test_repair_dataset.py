@@ -12,6 +12,7 @@ from scripts.repair_scoring import (
     RepairQuestion,
     contains_value,
     declined,
+    judge,
     load_questions,
 )
 from tests.conftest import REPO_ROOT
@@ -110,7 +111,15 @@ def test_recorded_results_match_the_scoring_rules(
     results = json.loads((REPAIR_DIR / name).read_text(encoding="utf-8"))
     for step in results["steps"]:
         for a in step["answers"]:
-            if not by_id[a["id"]].answerable:
+            if a["cause"] == "error":
+                continue
+            q = by_id[a["id"]]
+            if q.answerable:
+                # Without the retrieved text only these two verdicts can be worked out again.
+                again = judge(q, a["answer"], a["refused"], [])
+                assert (again is None) is (a["cause"] is None), a["answer"]
+                assert (again is Cause.OUT_OF_DATE) is (a["cause"] == Cause.OUT_OF_DATE)
+            else:
                 made_up = not declined(a["answer"], a["refused"])
                 assert (a["cause"] == Cause.SHOULD_HAVE_REFUSED) is made_up, a["answer"]
         for number, counts in enumerate(step["runs"], start=1):

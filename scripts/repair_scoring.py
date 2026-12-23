@@ -8,6 +8,8 @@ from enum import StrEnum
 from pathlib import Path
 
 _THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
+# "50-pound", "50 lb" and "50lbs" all mean "50 pounds"
+_POUNDS_RE = re.compile(r"(?<=\d)[ \u2010\u2011-]?(?:pounds?|lbs?)\b")
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
 _NOT = r"(?:not|n't|cannot)"
 # Refusals in plain words. Each needs the documents or the assistant as its subject, so that
@@ -70,7 +72,7 @@ class Tally:
 
 def _normalize(text: str) -> str:
     plain = text.replace("\u2019", "'").replace("*", "").lower()
-    return " ".join(_THOUSANDS_RE.sub("", plain).split())
+    return _POUNDS_RE.sub(" pounds", " ".join(_THOUSANDS_RE.sub("", plain).split()))
 
 
 def contains_value(text: str, value: str) -> bool:
