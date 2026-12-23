@@ -13,8 +13,8 @@ LOCAL_DB_PASSWORDS = ("local-read-pw", "local-write-pw", "policydesk:policydesk@
 # One exact web address, scheme and host with an optional port. These values go into a
 # security header, so nothing else (paths, wildcards, spaces, semicolons) may pass.
 _LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
-_HTTPS_SITE_RE = re.compile(rf"https://{_LABEL}(?:\.{_LABEL})*(?::(?P<port>\d{{1,5}}))?")
-_LOCAL_SITE_RE = re.compile(r"http://(?:localhost|127\.0\.0\.1)(?::(?P<port>\d{1,5}))?")
+_HTTPS_SITE_RE = re.compile(rf"https://{_LABEL}(?:\.{_LABEL})*(?::(?P<port>[0-9]{{1,5}}))?")
+_LOCAL_SITE_RE = re.compile(r"http://(?:localhost|127\.0\.0\.1)(?::(?P<port>[0-9]{1,5}))?")
 
 
 class Settings(BaseSettings):
@@ -134,8 +134,8 @@ class Settings(BaseSettings):
         if match is None or int(match["port"] or 0) > 65535:
             raise ValueError(
                 f"CHAT_ALLOWED_SITES: {site!r} must be one exact address such as "
-                "https://www.example.com (no path or wildcard; http only for localhost "
-                "with APP_ENV=local)"
+                "https://www.example.com (no path or wildcard; accented names in their xn-- "
+                "form; http only for localhost with APP_ENV=local)"
             )
 
     def _refuse_public_defaults(self) -> None:

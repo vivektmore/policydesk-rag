@@ -181,3 +181,8 @@ def test_empty_output_cap_means_no_cap(monkeypatch: pytest.MonkeyPatch) -> None:
     assert Settings(_env_file=None).llm_max_output_tokens == 800  # type: ignore[call-arg]
     monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "")
     assert Settings(_env_file=None).llm_max_output_tokens is None  # type: ignore[call-arg]
+
+
+def test_chat_site_port_takes_plain_digits_only() -> None:
+    with pytest.raises(ValidationError, match="CHAT_ALLOWED_SITES"):
+        make_test_settings(chat_allowed_sites=("https://example.com:\u0661\u0662",))

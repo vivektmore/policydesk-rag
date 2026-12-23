@@ -177,6 +177,7 @@ def test_follow_up_question_uses_the_one_before(
         "question": "How much extra is that?",
         "previous_question": "Can I pay rent by credit card?",
     }
+    expect(chat.locator(".reply").last).to_contain_text("Credit Card: 2.95% processing fee")
 
 
 def test_question_outside_the_policies_gets_the_office_not_a_guess(
@@ -246,6 +247,18 @@ def test_phone_fills_the_screen_and_keeps_the_keyboard_away(browser: Browser, se
     assert wide[0] == wide[1]
     chat.get_by_role("button", name="Close chat").click()
     expect(_button(page)).to_be_visible()
+    context.close()
+
+
+def test_phone_on_its_side_uses_the_whole_screen(browser: Browser, serve: Serve) -> None:
+    context = browser.new_context(
+        viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True
+    )
+    page = context.new_page()
+    chat = _open(page, f"{serve()}/site")
+    box = page.locator("iframe").bounding_box()
+    assert box == {"x": 0, "y": 0, "width": 844, "height": 390}
+    expect(chat.get_by_role("button", name="Close chat")).to_be_visible()
     context.close()
 
 

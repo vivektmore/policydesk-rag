@@ -132,5 +132,6 @@ GitHub signs in to Azure without a stored password, so there is no deployment ke
   matters: it also brings automatic backups, which this setup doesn't have.
 - **One replica.** A second one would have its own, separate database. How much load one replica
   takes has not been tested.
-- **The limits are per replica** and kept in memory, so they start again at each restart. That
-  includes the daily one.
+- **The limits are per replica** and kept in memory, so they start again whenever the app
+  restarts or sleeps after an idle spell. That includes the daily one, so also set a token quota
+  on the Azure OpenAI deployment: it is the hard ceiling on cost.

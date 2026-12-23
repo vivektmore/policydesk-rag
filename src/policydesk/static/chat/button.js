@@ -27,7 +27,7 @@
     .wait { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; font: 16px/1.5 system-ui, sans-serif; color: #14203a; }
     .wait p { margin: 0; }
     .wait button { min-height: 44px; padding: 0 20px; border: 1.5px solid #14203a; border-radius: 10px; background: #fff; color: inherit; font: inherit; cursor: pointer; }
-    @media (max-width: 480px) {
+    @media (max-width: 480px), (max-height: 480px) {
       .panel { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; border-radius: 0; }
       .panel:not([hidden]) ~ .open { display: none; }
     }`;

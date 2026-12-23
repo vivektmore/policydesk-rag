@@ -4,6 +4,9 @@ A chat window that any website can add with one line. It answers from the ingest
 the passage behind each answer, and gives the office's contact details when the documents don't
 have the answer. To see it, start the app and open `/site`.
 
+Without keys the app uses its `fake` provider, which picks the sentence that shares the most words
+with the question. Use Azure OpenAI or Ollama to judge the answers, follow-ups above all.
+
 ## Add it to a website
 
 1. Name the website in `CHAT_ALLOWED_SITES` on the Policy Desk server, then restart it. List each
@@ -33,6 +36,10 @@ import Script from "next/script";
 **A website with a Content-Security-Policy** must allow the server in `script-src` and `frame-src`.
 It needs no `unsafe-inline`.
 
+**A website that swaps the whole page body without a reload** (Turbo, for example) removes the
+button. Put the line in the body there, so it runs after each swap. React and Next.js navigation
+keeps it.
+
 ## Change the words
 
 The greeting, first questions, contact details and every message are in
@@ -45,7 +52,7 @@ The greeting, first questions, contact details and every message are in
 |---|---|---|
 | `CHAT_ALLOWED_SITES` | empty | Addresses that may show the chat. Empty turns it off: its pages answer 404 |
 | `CHAT_RATE_LIMIT_PER_MINUTE` | `10` | Questions a minute from one visitor (IP address) |
-| `DAILY_QUESTION_LIMIT` | `500` | Questions a day from everyone, the chat and `/ask` together |
+| `DAILY_QUESTION_LIMIT` | `500` | Questions a day from everyone, the chat and `/ask` together. Starts again at 00:00 UTC, and when the app restarts or sleeps |
 | `LLM_MAX_OUTPUT_TOKENS` | `800` | Longest answer. An answer that reaches it counts as "not in our policies" |
 
 ## What it keeps

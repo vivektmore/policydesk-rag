@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -135,3 +136,26 @@ def test_made_up_source_number_is_refused() -> None:
     assert result.response.refused is True
     assert result.response.refusal_reason == "ungrounded_answer"
     assert "free" not in result.response.answer
+
+
+def test_every_suggested_question_gets_a_sourced_answer_without_keys() -> None:
+    html = (REPO_ROOT / "src/policydesk/static/chat/window.html").read_text(encoding="utf-8")
+    block = html.split('<div id="starters">')[1].split("</div>")[0]
+    suggested = re.findall(r"<button[^>]*>([^<]+)</button>", block)
+    assert len(suggested) == 3
+    for question in suggested:
+        assert _run(question, None).response.citations, question
+
+
+@pytest.mark.parametrize(
+    ("previous", "question", "fact"),
+    [
+        ("What is the pet deposit?", "And for two cats?", "maximum $600 for two pets"),
+        ("Can I pay rent by credit card?", "How much extra is that?", "2.95%"),
+        ("How long can a guest stay overnight?", "What if they stay longer?", "$45"),
+    ],
+)
+def test_keyless_provider_uses_the_earlier_question_too(
+    previous: str, question: str, fact: str
+) -> None:
+    assert fact in _run(question, previous).response.answer.replace("**", "")

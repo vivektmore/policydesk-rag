@@ -33,6 +33,7 @@ _SOURCE_RE = re.compile(
     r'<source\s+id="(?P<id>\d+)"[^>]*>(?P<body>.*?)</source>',
     re.DOTALL,
 )
+_EARLIER_RE = re.compile(r"\nEarlier question, for context only: (?P<text>.*)\n")
 _STOPWORDS = frozenset(
     {
         "the",
@@ -199,13 +200,19 @@ class FakeLLMProvider:
             "does",
             "there",
         }
-        q_terms = {
-            t for t in _TOKEN_RE.findall(question.lower()) if len(t) > 2 and t not in boilerplate
-        }
+
+        def _terms(text: str) -> set[str]:
+            found = _TOKEN_RE.findall(text.lower())
+            return {t for t in found if len(t) > 2 and t not in boilerplate}
+
+        new_terms = _terms(question)
+        earlier = _EARLIER_RE.search(user_prompt)
+        q_terms = new_terms | (_terms(earlier["text"]) if earlier else set())
 
         best_id = sources[0][0]
         best_sentence = sources[0][1].splitlines()[0]
         best_overlap = 0
+        best_score = 0
         for cid, body in sources:
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", body):
                 clean = sentence.strip().lstrip("-* ").strip()
@@ -213,7 +220,10 @@ class FakeLLMProvider:
                     continue
                 s_terms = set(_TOKEN_RE.findall(clean.lower()))
                 overlap = len(q_terms & s_terms)
-                if overlap > best_overlap:
+                # In a follow-up, words of the new question count half as much again.
+                score = 2 * overlap + len(new_terms & s_terms)
+                if score > best_score:
+                    best_score = score
                     best_overlap = overlap
                     best_id = cid
                     best_sentence = clean

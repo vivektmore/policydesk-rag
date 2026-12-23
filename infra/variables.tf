@@ -86,6 +86,12 @@ variable "daily_question_limit" {
   default     = 500
 }
 
+variable "llm_max_output_tokens" {
+  description = "Longest answer the model may write. Reasoning models count hidden thinking too and need far more than 800."
+  type        = number
+  default     = 800
+}
+
 variable "automation_paused" {
   description = "Kill switch: true pauses automated actions (see docs/operations.md)."
   type        = bool

@@ -36,6 +36,6 @@ details p { padding: 0 12px 12px; color: var(--muted); white-space: pre-line; }
 form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 0; border-top: 1px solid var(--line); }
 textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; padding: 10px 12px; border: 1px solid #7c86a3; border-radius: 10px; font: inherit; color: inherit; background: #fff; resize: none; field-sizing: content; }
 #send { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--brand); color: var(--on-brand); font-weight: 600; }
-#send:disabled { opacity: 0.55; cursor: wait; }
+#send[aria-disabled] { opacity: 0.55; cursor: wait; }
 footer { padding: 8px 14px 12px; font-size: 13px; color: var(--muted); }
 footer strong { color: #a3230f; }

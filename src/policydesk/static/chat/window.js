@@ -96,7 +96,7 @@
       return;
     }
     busy = true;
-    send.disabled = true;
+    send.setAttribute("aria-disabled", "true"); // "disabled" would drop keyboard focus
     starters.remove();
     const asked = add("asked", question);
     const waiting = add("reply", fixedText("waiting"));
@@ -116,7 +116,7 @@
     }
     showFromTop(asked);
     busy = false;
-    send.disabled = false;
+    send.removeAttribute("aria-disabled");
   };
 
   form.addEventListener("submit", (event) => {
@@ -125,7 +125,9 @@
   });
   box.addEventListener("keydown", (event) => {
     // Enter also confirms a word in Japanese, Chinese and other input methods: not a send.
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    // Safari reports that Enter only through the old key code 229.
+    if (event.key !== "Enter" || event.shiftKey) return;
+    if (event.isComposing || event.keyCode === 229) return;
     event.preventDefault();
     ask(box.value);
   });

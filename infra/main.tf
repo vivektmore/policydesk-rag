@@ -183,6 +183,10 @@ resource "azurerm_container_app" "app" {
         value = tostring(var.daily_question_limit)
       }
       env {
+        name  = "LLM_MAX_OUTPUT_TOKENS"
+        value = tostring(var.llm_max_output_tokens)
+      }
+      env {
         name  = "HOST"
         value = "0.0.0.0"
       }
