@@ -37,7 +37,7 @@ def load_system_prompt() -> str:
     return _PROMPT_PATH.read_text(encoding="utf-8").strip()
 
 
-_SOURCE_TAG_RE = re.compile(r"<(\s*/?\s*source)", re.IGNORECASE)
+_SOURCE_TAG_RE = re.compile(r"<(\s*(?:/\s*)?source)", re.IGNORECASE)
 
 
 def _fence_body(text: str) -> str:

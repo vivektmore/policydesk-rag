@@ -29,10 +29,7 @@ logger = logging.getLogger("policydesk.providers")
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 EMBED_BATCH_SIZE = 64
 _SHAPE_ERRORS = (KeyError, IndexError, TypeError, ValueError, AttributeError)
-_SOURCE_RE = re.compile(
-    r'<source\s+id="(?P<id>\d+)"[^>]*>(?P<body>.*?)</source>',
-    re.DOTALL,
-)
+_SOURCE_OPEN_RE = re.compile(r'<source id="(?P<id>[0-9]{1,18})"[^<>]*>')
 _EARLIER_RE = re.compile(r"\nEarlier question, for context only: (?P<text>.*)\n")
 _STOPWORDS = frozenset(
     {
@@ -147,6 +144,16 @@ class FakeEmbedder:
         return EmbedResult(vectors=vectors, tokens_used=tokens)
 
 
+def _read_sources(prompt: str) -> list[tuple[int, str]]:
+    """The (id, text) of each source block that ``build_user_prompt`` wrote."""
+    sources = []
+    for part in prompt.split("</source>")[:-1]:
+        opening = _SOURCE_OPEN_RE.search(part)
+        if opening:
+            sources.append((int(opening["id"]), part[opening.end() :].strip()))
+    return sources
+
+
 class FakeLLMProvider:
     """Deterministic extractive responder for CI and zero-key quick start."""
 
@@ -155,9 +162,7 @@ class FakeLLMProvider:
         return "fake"
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResult:
-        sources = [
-            (int(m.group("id")), m.group("body").strip()) for m in _SOURCE_RE.finditer(user_prompt)
-        ]
+        sources = _read_sources(user_prompt)
         if not sources:
             return LLMResult(
                 parsed=RawLLMAnswer(answer="", cited_chunk_ids=[], refused=True),
