@@ -1,9 +1,11 @@
-"""Pure scoring rules for the repair evaluation: no I/O, no model, no database."""
+"""Scoring rules for the repair evaluation: no model and no database."""
 
+import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from pathlib import Path
 
 _THOUSANDS_RE = re.compile(r"(?<=\d),(?=\d{3}(?!\d))")
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+")
@@ -113,3 +115,17 @@ def tally(results: Sequence[tuple[RepairQuestion, Cause | None]], errors: int) -
         wrongly_refused=causes.count(Cause.WRONGLY_REFUSED),
         errors=errors,
     )
+
+
+def load_questions(path: Path) -> list[RepairQuestion]:
+    return [
+        RepairQuestion(
+            id=item["id"],
+            question=item["question"],
+            facts=tuple(tuple(group) for group in item["facts"]),
+            outdated=tuple(item["outdated"]),
+            answerable=item["answerable"],
+            held_back=item["held_back"],
+        )
+        for item in json.loads(path.read_text(encoding="utf-8"))
+    ]
