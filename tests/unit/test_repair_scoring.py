@@ -70,6 +70,7 @@ def test_contains_value(text: str, value: str, expected: bool) -> None:
         "The provided information does not list the base rent for unit type D4.",
         "The base rent for unit type D4 is not listed in the provided information.",
         "The sources do not confirm the sofa pickup cost for Swanvik Commons.",
+        "The provided fee schedules do not specify a discount for paying in advance.",
         "",
     ],
 )

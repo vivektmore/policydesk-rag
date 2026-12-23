@@ -20,7 +20,7 @@ _DECLINE_RES = (
         r"confirm|identify)"
     ),
     re.compile(
-        rf"\b(?:source|document|policy|guide|index|schedule)\b[^.]{{0,40}}?{_NOT} (?:\w+ )?"
+        rf"\b(?:source|document|policy|guide|index|schedule)s?\b[^.]{{0,40}}?{_NOT} (?:\w+ )?"
         r"(?:mention|specify|state|say|list)\b"
     ),
     re.compile(
