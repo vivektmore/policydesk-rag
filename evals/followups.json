@@ -1,0 +1,72 @@
+[
+  {
+    "id": "f01",
+    "previous_question": "What is the pet deposit?",
+    "question": "And for two cats?",
+    "expected_section": "Pet Deposit and Monthly Pet Rent",
+    "reference_answer": "$600 refundable deposit for two pets"
+  },
+  {
+    "id": "f02",
+    "previous_question": "What is the pet deposit?",
+    "question": "Is it refundable?",
+    "expected_section": "Pet Deposit and Monthly Pet Rent",
+    "reference_answer": "Yes, the pet deposit is refundable; the $150 pet fee is not"
+  },
+  {
+    "id": "f03",
+    "previous_question": "When is rent due?",
+    "question": "And what if I pay late?",
+    "expected_section": "Rent Due Date, Grace Period, and Late Fees",
+    "reference_answer": "A late fee of 5% of monthly base rent, capped at $125, from the 6th"
+  },
+  {
+    "id": "f04",
+    "previous_question": "Can I pay rent by credit card?",
+    "question": "How much extra is that?",
+    "expected_section": "Accepted Payment Methods and Fees",
+    "reference_answer": "A 2.95% processing fee"
+  },
+  {
+    "id": "f05",
+    "previous_question": "How long can a guest stay overnight?",
+    "question": "What if they stay longer?",
+    "expected_section": "Guests and Extended Stays",
+    "reference_answer": "They must apply as an authorized occupant; $45 application fee"
+  },
+  {
+    "id": "f06",
+    "previous_question": "Can I smoke on my balcony?",
+    "question": "What is the fine?",
+    "expected_section": "Smoking and Vaping Policy",
+    "reference_answer": "$250 per incident after one written warning"
+  },
+  {
+    "id": "f07",
+    "previous_question": "Can I terminate my lease early?",
+    "question": "How much notice is that?",
+    "expected_section": "Early Lease Termination (Buyout Option)",
+    "reference_answer": "60 days written notice (30 days for active-duty military with orders)"
+  },
+  {
+    "id": "f08",
+    "previous_question": "When do I get my security deposit back?",
+    "question": "How much was it again?",
+    "expected_section": "Security Deposit and Return Timeline",
+    "reference_answer": "One month of base rent, or 1.5 months for conditional approvals"
+  },
+  {
+    "id": "f09",
+    "previous_question": "How fast do you fix a water leak?",
+    "question": "Who do I call?",
+    "expected_section": "Priority Tiers and Response Times",
+    "reference_answer": "The 24/7 emergency maintenance hotline, 555-0142"
+  },
+  {
+    "id": "f10",
+    "previous_question": "Can I list my apartment on Airbnb?",
+    "question": "What about a longer sublet?",
+    "expected_section": "Subletting and Short-Term Rentals",
+    "reference_answer": "Minimum 90 days, with written approval, a $250 fee and full screening"
+  }
+]
