@@ -20,6 +20,7 @@
     .lead { max-width: 56ch; margin: 0; font-size: 19px; color: var(--muted); }
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 32px; margin: 40px 0 56px; }
     .cards p { margin: 0; color: var(--muted); }
+    .tel { white-space: nowrap; }
     footer { padding: 24px 0 110px; background: #eef1f9; font-size: 15px; color: var(--muted); }
     footer p { margin: 0 0 8px; }
   </style>
@@ -43,11 +44,17 @@
       </defs>
       <circle cx="170" cy="90" r="40" fill="#fff4d6" />
       <path d="M0 290Q240 210 480 270T1200 230V380H0Z" fill="#9dbdf0" />
-      <g>
-        <path d="M90 130h220v250H90z" fill="#e8674f" /><path d="M90 130h176v230H90z" fill="url(#panes)" /><path d="M266 130h44v250h-44z" fill="#c94f3a" />
-        <path d="M340 70h176v310H340z" fill="#2f5fe0" /><path d="M340 70h132v290H340z" fill="url(#panes)" /><path d="M472 70h44v310h-44z" fill="#2148b8" />
-        <path d="M560 160h264v220H560z" fill="#f3efe9" /><path d="M560 160h220v200H560z" fill="url(#panes)" /><path d="M780 160h44v220h-44z" fill="#d8d2c8" />
-        <path d="M870 100h220v280H870z" fill="#e8674f" /><path d="M870 100h176v250H870z" fill="url(#panes)" /><path d="M1046 100h44v280h-44z" fill="#c94f3a" />
+      <g transform="translate(90 130)">
+        <path d="M0 0h220v250H0z" fill="#e8674f" /><path d="M0 0h176v200H0z" fill="url(#panes)" /><path d="M176 0h44v250h-44z" fill="#c94f3a" />
+      </g>
+      <g transform="translate(340 72)">
+        <path d="M0 0h176v308H0z" fill="#2f5fe0" /><path d="M0 0h132v250H0z" fill="url(#panes)" /><path d="M132 0h44v308h-44z" fill="#2148b8" />
+      </g>
+      <g transform="translate(560 166)">
+        <path d="M0 0h264v214H0z" fill="#f3efe9" /><path d="M0 0h220v150H0z" fill="url(#panes)" /><path d="M220 0h44v214h-44z" fill="#d8d2c8" />
+      </g>
+      <g transform="translate(870 104)">
+        <path d="M0 0h220v276H0z" fill="#e8674f" /><path d="M0 0h176v250H0z" fill="url(#panes)" /><path d="M176 0h44v276h-44z" fill="#c94f3a" />
       </g>
       <path d="M0 362h1200v18H0z" fill="#33406b" />
       <g fill="#3f8f5f"><circle cx="60" cy="318" r="24" /><circle cx="326" cy="322" r="22" /><circle cx="540" cy="318" r="24" /><circle cx="846" cy="322" r="22" /><circle cx="1130" cy="316" r="26" /></g>
@@ -59,13 +66,13 @@
     <p class="lead">Questions about pets, rent, parking or repairs? Ask the assistant at the bottom of the page. It answers from our published policies.</p>
     <section id="residents" class="cards">
       <div><h2>Paying rent</h2><p>Rent is due on the 1st. Pay by bank transfer in the resident portal at no charge.</p></div>
-      <div><h2>Repairs</h2><p>Routine repairs take up to 3 business days. For an emergency, call 555-0142 at any time.</p></div>
+      <div><h2>Repairs</h2><p>Routine repairs take up to 3 business days. For an emergency, call <span class="tel">555-0142</span> at any time.</p></div>
       <div><h2>Moving out</h2><p>Tell us in writing at least 60 days before your lease ends.</p></div>
     </section>
   </main>
   <footer id="contact">
     <div class="wrap">
-      <p>Leasing office: 555-0110, leasing@swanvik-properties.example.com</p>
+      <p>Leasing office: <span class="tel">555-0110</span>, leasing@swanvik-properties.example.com</p>
       <p>Swanvik Property Management is a fictional residential property management company used as the reference business; all data is synthetic.</p>
     </div>
   </footer>

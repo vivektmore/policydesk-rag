@@ -6,6 +6,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- Add a chat window that any website can show with one line
+- Understand a follow-up question in the chat
+- Limit questions per day and the length of an answer
 - Show how a faulty assistant was repaired, with scores for each fix
 - Email the owner when the app fails (#42)
 - Add kill switch, CodeQL, SBOM, Terraform updates and security policy (#35)
@@ -13,6 +16,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Escape `<source>` tags typed in a question
 - Support Azure models that refuse a temperature
 - Refuse local default secrets in production; add budget alerts (#28)
 - Keep the vulnerable diskcache package out of the eval extra (#20)

@@ -74,6 +74,18 @@ variable "budget_contact_emails" {
   }
 }
 
+variable "chat_allowed_sites" {
+  description = "Websites that may show the chat window, as exact addresses such as https://www.example.com. Empty turns the chat off."
+  type        = list(string)
+  default     = []
+}
+
+variable "daily_question_limit" {
+  description = "Questions a day from everyone together, the chat and /ask."
+  type        = number
+  default     = 500
+}
+
 variable "automation_paused" {
   description = "Kill switch: true pauses automated actions (see docs/operations.md)."
   type        = bool

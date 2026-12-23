@@ -48,6 +48,11 @@
     return el;
   };
 
+  // Not scrollIntoView: that can also scroll the website around the chat.
+  const showFromTop = (el) => {
+    log.scrollTop = el.offsetTop - log.offsetTop - 10;
+  };
+
   const paragraph = (text) => {
     const p = document.createElement("p");
     p.textContent = text;
@@ -87,7 +92,7 @@
     if (busy) return;
     // Counted as characters, like the server does: one emoji has a length of 2.
     if ([...question].length < 3) {
-      add("reply sorry", fixedText("too_short")).scrollIntoView({ block: "nearest" });
+      showFromTop(add("reply sorry", fixedText("too_short")));
       return;
     }
     busy = true;
@@ -95,7 +100,7 @@
     starters.remove();
     const asked = add("asked", question);
     const waiting = add("reply", fixedText("waiting"));
-    asked.scrollIntoView({ block: "start" });
+    showFromTop(asked);
     box.value = "";
 
     const reply = await fetchReply(question);
@@ -109,7 +114,7 @@
       if (reply.refused) add("reply sorry", fixedText("refused"));
       else add("reply", paragraph(plain(reply.answer)), ...reply.sources.map(sourceBox));
     }
-    asked.scrollIntoView({ block: "start" });
+    showFromTop(asked);
     busy = false;
     send.disabled = false;
   };

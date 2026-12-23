@@ -71,14 +71,17 @@ reach it.
 | Data has disappeared | The app restarted or went to sleep | Expected, see "Limits to know" |
 | Many answers are refused | The model or the documents changed, so the thresholds no longer fit | Run `policydesk eval` and tune them (README, "Numbers") |
 | "provider error" in the log | The model is down, over its limit, or the key is wrong | Check the detail in the log line, then the key (below) |
-| Callers get 429 | They passed `RATE_LIMIT_PER_MINUTE` | Raise it only if the traffic is genuine |
+| Callers get 429 | They passed `RATE_LIMIT_PER_MINUTE` (in the chat, `CHAT_RATE_LIMIT_PER_MINUTE`) | Raise it only if the traffic is genuine |
+| Everyone gets 429 with `daily_limit` | The day's questions are used up; the log says "daily question limit reached" | It starts again at 00:00 UTC. Look at the traffic in the log before raising `DAILY_QUESTION_LIMIT` |
+| Many "answer cut off by LLM_MAX_OUTPUT_TOKENS" lines | The model writes or thinks longer than the cap allows, so these answers count as refusals | Raise the cap. Reasoning models need far more than 800 |
+| The chat opens on a website but only says it takes long | That address is missing from `CHAT_ALLOWED_SITES`, or the app is asleep or down | Check `/health`, then the exact address, with or without `www` ([more](chat-window.md)) |
 
 ## Pause automation (kill switch)
 
 Set `AUTOMATION_PAUSED=true` to stop automated actions within about a minute, without building or deploying a new image.
 
-- **What stops:** `/ask` stops retrieving and calling the model and returns HTTP 503 with a message to contact the office; nothing is spent on the model.
-- **What keeps working:** the web page, listing documents, admin uploads and deletes, and the health check.
+- **What stops:** `/ask` and the website chat stop retrieving and calling the model and return HTTP 503 with a message to contact the office; nothing is spent on the model.
+- **What keeps working:** the web page, the chat window (it shows the office phone number), listing documents, admin uploads and deletes, and the health check.
 
 In Azure, change the setting on the running app (this starts a new revision of the same image):
 
@@ -129,4 +132,5 @@ GitHub signs in to Azure without a stored password, so there is no deployment ke
   matters: it also brings automatic backups, which this setup doesn't have.
 - **One replica.** A second one would have its own, separate database. How much load one replica
   takes has not been tested.
-- **The rate limit is per replica** and kept in memory, so it starts again at each restart.
+- **The limits are per replica** and kept in memory, so they start again at each restart. That
+  includes the daily one.
