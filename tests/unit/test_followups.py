@@ -159,3 +159,10 @@ def test_keyless_provider_uses_the_earlier_question_too(
     previous: str, question: str, fact: str
 ) -> None:
     assert fact in _run(question, previous).response.answer.replace("**", "")
+
+
+@pytest.mark.parametrize(
+    "unrelated", ["What is the cryptocurrency staking yield?", "What is the rooftop password?"]
+)
+def test_unrelated_question_after_a_good_one_is_still_refused(unrelated: str) -> None:
+    assert _run(unrelated, "When is rent considered late?").response.refused is True

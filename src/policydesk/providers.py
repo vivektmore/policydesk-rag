@@ -213,6 +213,7 @@ class FakeLLMProvider:
         best_sentence = sources[0][1].splitlines()[0]
         best_overlap = 0
         best_score = 0
+        best_has_new_term = False
         for cid, body in sources:
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", body):
                 clean = sentence.strip().lstrip("-* ").strip()
@@ -224,12 +225,15 @@ class FakeLLMProvider:
                 score = 2 * overlap + len(new_terms & s_terms)
                 if score > best_score:
                     best_score = score
+                    best_has_new_term = bool(new_terms & s_terms)
                     best_overlap = overlap
                     best_id = cid
                     best_sentence = clean
 
         min_overlap = 2 if len(q_terms) >= 3 else 1
-        if q_terms and best_overlap < min_overlap:
+        # The earlier question alone must not answer a new, unrelated one.
+        unrelated = len(new_terms) >= 2 and not best_has_new_term
+        if q_terms and (best_overlap < min_overlap or unrelated):
             return LLMResult(
                 parsed=RawLLMAnswer(answer="", cited_chunk_ids=[], refused=True),
                 tokens_in=len(system_prompt.split()) + len(user_prompt.split()),
