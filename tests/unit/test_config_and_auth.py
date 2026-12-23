@@ -112,3 +112,10 @@ def test_settings_reject_dimensions_the_hnsw_index_cannot_hold() -> None:
     with pytest.raises(ValidationError, match="embedding_dimensions"):
         make_test_settings(embedding_dimensions=3072)
     assert make_test_settings(embedding_dimensions=2000).embedding_dimensions == 2000
+
+
+def test_empty_temperature_env_means_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AZURE_OPENAI_TEMPERATURE", "")
+    assert make_test_settings().azure_openai_temperature is None
+    monkeypatch.setenv("AZURE_OPENAI_TEMPERATURE", "0.5")
+    assert make_test_settings().azure_openai_temperature == 0.5

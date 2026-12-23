@@ -351,6 +351,7 @@ class AzureOpenAILLM:
         )
         self._version = settings.azure_openai_api_version
         self._deployment = settings.azure_openai_chat_deployment
+        self._temperature = settings.azure_openai_temperature
         self._timeout = settings.llm_timeout_seconds
         self._retries = settings.llm_max_retries
         self._budget = settings.llm_total_budget_seconds
@@ -364,16 +365,18 @@ class AzureOpenAILLM:
             f"{self._endpoint}/openai/deployments/{self._deployment}/chat/completions"
             f"?api-version={self._version}"
         )
+        body: dict[str, object] = {
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        }
+        if self._temperature is not None:
+            body["temperature"] = self._temperature
         data = _post_json(
             url,
-            {
-                "temperature": 0.0,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-            },
+            body,
             headers={"api-key": self._key, "Content-Type": "application/json"},
             timeout_s=self._timeout,
             max_retries=self._retries,

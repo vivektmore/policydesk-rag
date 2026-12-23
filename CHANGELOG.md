@@ -12,6 +12,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- Support Azure models that refuse a temperature
 - Refuse local default secrets in production; add budget alerts (#28)
 - Keep the vulnerable diskcache package out of the eval extra (#20)
 

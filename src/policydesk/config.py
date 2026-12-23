@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Values published in .env.example and the defaults below; production refuses them.
@@ -58,6 +58,8 @@ class Settings(BaseSettings):
     azure_openai_api_version: str = "2024-10-21"
     azure_openai_chat_deployment: str = "gpt-4o-mini"
     azure_openai_embed_deployment: str = "text-embedding-3-small"
+    # Some newer models refuse any temperature but their own; set it empty to send none.
+    azure_openai_temperature: float | None = Field(default=0.0, ge=0.0, le=2.0)
 
     ollama_base_url: str = "http://ollama:11434"
     ollama_chat_model: str = "llama3.2:3b"
@@ -76,6 +78,11 @@ class Settings(BaseSettings):
     langfuse_public_key: str = ""
     langfuse_secret_key: SecretStr | None = None
     langfuse_host: str = "http://localhost:3000"
+
+    @field_validator("azure_openai_temperature", mode="before")
+    @classmethod
+    def _empty_temperature_is_unset(cls, value: object) -> object:
+        return None if value == "" else value
 
     @model_validator(mode="after")
     def _validate_provider_config(self) -> "Settings":

@@ -14,3 +14,5 @@ Define thin `LLMProvider` and `Embedder` Protocols in `providers.py` with three 
 
 ## Consequences
 Switching providers is a single `PROVIDER` env var change. Embedding dimensions differ between Azure (`1536`) and Ollama `nomic-embed-text` (`768`), so `bootstrap` verifies column dimension consistency at startup.
+
+Some newer Azure OpenAI models refuse any temperature except their default. `AZURE_OPENAI_TEMPERATURE` stays `0` unless set; an empty value sends none. Answers then vary more between runs, so repeat evaluations and report the range.

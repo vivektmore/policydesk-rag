@@ -266,3 +266,25 @@ def test_post_json_stops_retrying_when_the_time_budget_runs_out() -> None:
     # Each attempt's timeout was capped to what was left of the budget.
     assert [c.kwargs["timeout"] for c in post.call_args_list] == [10.0, 5.0]
     assert isinstance(err.value.__cause__, httpx.ConnectError)
+
+
+def _azure_payload_sent(**overrides: Any) -> dict[str, Any]:
+    cfg = make_test_settings(
+        provider="azure",
+        azure_openai_endpoint="https://example.openai.azure.com",
+        azure_openai_api_key=SecretStr("k"),
+        **overrides,
+    )
+    reply = {"choices": [{"message": {"content": '{"answer":"ok"}'}}]}
+    with patch("policydesk.providers.httpx.post", return_value=_mock_response(200, reply)) as post:
+        AzureOpenAILLM(cfg).generate("sys", "user")
+    payload: dict[str, Any] = post.call_args.kwargs["json"]
+    return payload
+
+
+def test_azure_llm_sends_zero_temperature_by_default() -> None:
+    assert _azure_payload_sent()["temperature"] == 0.0
+
+
+def test_azure_llm_omits_temperature_when_unset() -> None:
+    assert "temperature" not in _azure_payload_sent(azure_openai_temperature=None)
