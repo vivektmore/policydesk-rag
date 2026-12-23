@@ -210,7 +210,7 @@ def test_missing_docker_stops_before_any_model_call(
     def no_calls(*_: object) -> None:
         raise AssertionError("no provider may be used without a database")
 
-    monkeypatch.setattr("testcontainers.postgres.PostgresContainer", no_docker)
+    monkeypatch.setattr("testcontainers.community.postgres.PostgresContainer", no_docker)
     monkeypatch.setattr(repair_eval, "measure", no_calls)
     with pytest.raises(SystemExit, match="Docker") as stopped:
         repair_eval.run(
