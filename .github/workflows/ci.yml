@@ -77,6 +77,33 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+          enable-cache: true
+
+      - run: uv sync --locked
+      - name: Install Chromium
+        run: uv run playwright install --with-deps chromium
+      - name: Test the website chat in a browser
+        run: uv run pytest -m browser tests/browser --no-cov -v
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: browser-pictures
+          path: browser-pictures/
+          if-no-files-found: warn
+          retention-days: 14
+
   terraform:
     runs-on: ubuntu-latest
     timeout-minutes: 10

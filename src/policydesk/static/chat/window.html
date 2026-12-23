@@ -1,1 +1,52 @@
-x
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Swanvik policy assistant</title>
+  <link rel="stylesheet" href="chat/window.css" />
+  <script src="chat/window.js" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Swanvik policy assistant</h1>
+      <p>AI answers from our published policies</p>
+    </div>
+    <button id="close" type="button" aria-label="Close chat" hidden>&times;</button>
+  </header>
+
+  <main id="log" role="log" aria-live="polite" tabindex="-1">
+    <p class="reply">Hi! Ask me about pets, rent, parking or repairs.</p>
+    <div id="starters">
+      <button type="button">What is the pet deposit?</button>
+      <button type="button">When is rent considered late?</button>
+      <button type="button">How fast is an emergency repair?</button>
+    </div>
+  </main>
+
+  <form id="form">
+    <label class="hidden" for="question">Your question</label>
+    <textarea id="question" rows="1" maxlength="300" placeholder="Ask about our policies" autocomplete="off"></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <footer>
+    <p><strong>Emergency? Call <a href="tel:5550142">555-0142</a>.</strong>
+      Questions are saved. Please leave out personal details.</p>
+  </footer>
+
+  <!-- Everything the chat says that isn't an answer. Change the wording and contacts here. -->
+  <template id="say-waiting"><p>Checking the policies...</p></template>
+  <template id="say-refused"><p>I couldn't find that in our policies. The leasing office can help: call
+    <a href="tel:5550110">555-0110</a> or email leasing@swanvik-properties.example.com.</p></template>
+  <template id="say-too_short"><p>Please write a question of at least 3 characters.</p></template>
+  <template id="say-rate_limit"><p>That was a lot of questions at once. Please try again in a minute, or call
+    the leasing office on <a href="tel:5550110">555-0110</a>.</p></template>
+  <template id="say-daily_limit"><p>The assistant has answered all the questions it can today. Please call the
+    leasing office on <a href="tel:5550110">555-0110</a>.</p></template>
+  <template id="say-paused"><p>The assistant is switched off for now. Please call the leasing office on
+    <a href="tel:5550110">555-0110</a>.</p></template>
+  <template id="say-down"><p>The assistant isn't answering right now. Please try again in a few minutes, or call
+    the leasing office on <a href="tel:5550110">555-0110</a>.</p></template>
+</body>
+</html>
