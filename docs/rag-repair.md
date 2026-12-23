@@ -14,18 +14,20 @@ We asked 30 questions: 23 that the documents answer and 7 that they don't. For e
 
 | Cause | Wrong answers | Example |
 |---|---|---|
-| The search found the right document but not the piece with the answer, because documents were split every 300 characters | 8 | **Asked:** What does it cost to have an old sofa picked up at Swanvik Commons?<br>**Answered:** "The provided source cuts off before stating the sofa pickup cost for Swanvik Commons."<br>**Right answer:** $60 |
+| The search found the right document but not the piece with the answer | 8 | **Asked:** What does it cost to have an old sofa picked up at Swanvik Commons?<br>**Answered:** "The provided source cuts off before stating the sofa pickup cost for Swanvik Commons. A separate excerpt lists $85 per item, but it does not identify the property."<br>**Right answer:** $60 |
 | An old version of the document was still searchable | 1 | **Asked:** What is the pet deposit for one dog at Swanvik Terrace?<br>**Answered:** "The 2025 pet policy lists a refundable deposit of $380 for one dog at Swanvik Terrace. An undated policy lists $475, so please confirm the current amount with management."<br>**Right answer:** $475 |
 
-The language model was not the problem. It never made up an answer to the 7 questions the documents don't cover. It was given the wrong text.
+The language model was not the problem. It never made up an answer to the 7 questions the documents don't cover. It was given incomplete or out-of-date text.
 
-This is where the sofa rule was cut. The price is in the next piece, which no longer says which building it is for:
+Documents were split every 300 characters, wherever that fell. This is where the sofa rule was cut. The price is in the next piece, which no longer says which building it is for:
 
 ```text
 Piece 1:  ... ## Swanvik Commons ... ### Large items
           Pickup of a sofa, mattress or
 Piece 2:  appliance costs **$60** for each item. Book it in the portal ...
 ```
+
+Splitting alone explained five of the eight. In the other three, last year's copy of the document had also taken one of the two search results.
 
 ## Fixing them, biggest cause first
 
@@ -37,13 +39,15 @@ Piece 2:  appliance costs **$60** for each item. Book it in the portal ...
 
 Each step was run three times with the same counts every time.
 
-**Fix 1 uncovered a worse problem.** With whole sections to read, the assistant stopped saying "I can't find it". On five questions it now stated last year's figure as fact:
+**Fix 1 corrected five answers and broke two that had been right.** The application fee and the price of a second parking space were right as found, and wrong after it. The total went up, but so did the number of out-of-date answers. On five questions the assistant now stated last year's figure as fact:
 
 > **Asked:** How much is the late fee if my rent is late at Swanvik Terrace?
 > **Answered:** "The late fee at Swanvik Terrace is $88 if rent is received after 11:59 PM on the 5th."
 > **Right answer:** $120
 
-On a sixth it gave both the old and the new figure and asked the tenant to check. The old documents had been there all along, hidden behind the first fault. Anyone who had shipped fix 1 without measuring it would have swapped "I don't know" for a confident wrong answer.
+On all five, the search returned last year's section for the right building and not this year's. Once each section was a clean piece, the old and new versions looked almost the same to the search. On a sixth question the assistant gave both figures and asked the tenant to check.
+
+Looking only at the total, fix 1 seems like a plain improvement. Counting out-of-date answers separately showed that it wasn't safe to ship on its own.
 
 **Fix 2 removed the old versions from the search**, and all 23 answers were right.
 
@@ -68,7 +72,8 @@ Policy Desk keeps both for other reasons: exact terms matter more in a larger se
 
 - It is small: 20 short documents and 40 questions.
 - Scoring is by fixed rules, not by a second AI model: a right answer has every required fact and no out-of-date figure. An answer that gives both the old and the new figure counts as out of date.
-- The rule that recognises a refusal in plain words was widened after reading the answers, because it had missed some. The saved answers were then scored again. The right and out-of-date counts did not change.
+- One of the 14 right answers as found is generous. In two of the three runs, the assistant gave the right notice period but said it couldn't confirm that it applied. The rules count that as right; a strict reader would say 13.
+- The rule that recognises a refusal in plain words was widened after reading the answers, including the held-back ones, because it had missed some. The saved answers were then scored again. The right and out-of-date counts did not change.
 
 ## Run it yourself
 
@@ -76,12 +81,13 @@ You need Docker and an Azure OpenAI resource with a chat and an embedding deploy
 
 ```bash
 cp .env.example .env   # set PROVIDER=azure and the AZURE_OPENAI_ values; leave AZURE_OPENAI_TEMPERATURE empty for gpt-6.1-terra
+                       # and delete MIN_VECTOR_SIMILARITY and MIN_HYBRID_VECTOR_FLOOR
 uv sync
 uv run python -m scripts.repair_eval --order by_section,current_only,hybrid_top5,grounded
 uv run python -m scripts.repair_eval --order by_section,current_only,hybrid_top5,grounded --held-back
 ```
 
-For the thresholds used here, remove `MIN_VECTOR_SIMILARITY` and `MIN_HYBRID_VECTOR_FLOOR` from `.env`; the sample values are for the offline `fake` provider.
+The two deleted settings hold sample values for the offline `fake` provider; without them, the thresholds used here apply. A finished run replaces the results files in `evals/repair/`; add `--out FILE` to write somewhere else.
 
 Measured on 2026-12-23 with `gpt-6.1-terra` and `text-embedding-3-small`. The [documents and questions](../evals/repair/), [every answer](../evals/repair/results.json), the [held-back answers](../evals/repair/results_held_back.json) and the [scoring rules](../scripts/repair_scoring.py) are in this repository.
 
