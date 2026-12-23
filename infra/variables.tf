@@ -65,7 +65,7 @@ variable "monthly_budget_amount" {
 }
 
 variable "budget_contact_emails" {
-  description = "Email addresses that receive budget alerts (set in terraform.tfvars, not committed)."
+  description = "Email addresses that receive budget and failure alerts (set in terraform.tfvars, not committed)."
   type        = list(string)
 
   validation {

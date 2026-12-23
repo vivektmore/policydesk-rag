@@ -4,6 +4,7 @@ import io
 import json
 import logging
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -150,3 +151,10 @@ def test_configure_logging_redacts_json_output_uvicorn_and_exceptions() -> None:
     assert "tenant@example.com" not in str(error_line["exception"])
     assert err_cred not in str(error_line["exception"])
     assert field_cred not in json.dumps(error_line)
+
+
+def test_an_error_line_matches_the_failure_alert() -> None:
+    record = logging.LogRecord("app", logging.ERROR, __file__, 1, "broken", None, None)
+    text = '"level": "ERROR"'
+    assert text in JsonFormatter().format(record)
+    assert text in Path("infra/main.tf").read_text(encoding="utf-8")
