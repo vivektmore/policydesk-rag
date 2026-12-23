@@ -6,7 +6,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
-- Add kill switch, CodeQL, SBOM, Terraform updates and security policy
+- Email the owner when the app fails (#42)
+- Add kill switch, CodeQL, SBOM, Terraform updates and security policy (#35)
 - Add PII/secret log redaction, sync uv 0.14.0, and prepare SCA/Trivy workflow parity (#22)
 
 ### Fixed
@@ -16,6 +17,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Documentation
 
+- Add jump links under the README video
+- Order README sections by build lifecycle (#45)
+- Merge the two production sections into one (#44)
+- Show code scanning, SBOM, security policy and kill switch in the readiness table (#43)
 - Add production readiness table and operations guide (#33)
 - Add Upwork link to the hire section (#34)
 - Compress the README GIF so the page loads faster (#32)
