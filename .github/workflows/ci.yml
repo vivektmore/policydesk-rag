@@ -90,8 +90,9 @@ jobs:
           enable-cache: true
 
       - run: uv sync --locked
+      # The runner image already has the system libraries Chromium needs.
       - name: Install Chromium
-        run: uv run playwright install --with-deps chromium
+        run: uv run playwright install --only-shell chromium
       - name: Test the website chat in a browser
         run: uv run pytest -m browser tests/browser --no-cov -v
 
