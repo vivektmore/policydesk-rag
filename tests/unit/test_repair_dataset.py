@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
 
-from scripts.repair_scoring import RepairQuestion, contains_value, load_questions
+from scripts.repair_scoring import (
+    Cause,
+    RepairQuestion,
+    contains_value,
+    declined,
+    load_questions,
+)
 from tests.conftest import REPO_ROOT
 
 REPAIR_DIR = REPO_ROOT / "evals" / "repair"
@@ -92,3 +99,27 @@ def test_documents() -> None:
         assert 1300 <= len(text) <= 6000, (name, len(text))
         body = "\n".join(line for line in text.splitlines() if not line.startswith("#"))
         assert not any(b in body for b in BUILDINGS), name
+
+
+@pytest.mark.parametrize("name", ["results.json", "results_held_back.json"])
+def test_recorded_results_match_the_scoring_rules(
+    name: str, questions: list[RepairQuestion]
+) -> None:
+    """Published counts must follow from the published answers and today's rules."""
+    by_id = {q.id: q for q in questions}
+    results = json.loads((REPAIR_DIR / name).read_text(encoding="utf-8"))
+    for step in results["steps"]:
+        for a in step["answers"]:
+            if not by_id[a["id"]].answerable:
+                made_up = not declined(a["answer"], a["refused"])
+                assert (a["cause"] == Cause.SHOULD_HAVE_REFUSED) is made_up, a["answer"]
+        for number, counts in enumerate(step["runs"], start=1):
+            rows = [a for a in step["answers"] if a["run"] == number]
+            right = [a for a in rows if a["cause"] is None and by_id[a["id"]].answerable]
+            assert counts["correct"] == len(right)
+            for key, cause in (
+                ("out_of_date", Cause.OUT_OF_DATE),
+                ("made_up", Cause.SHOULD_HAVE_REFUSED),
+                ("wrongly_refused", Cause.WRONGLY_REFUSED),
+            ):
+                assert counts[key] == sum(a["cause"] == cause for a in rows)

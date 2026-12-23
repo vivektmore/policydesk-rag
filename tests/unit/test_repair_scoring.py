@@ -71,6 +71,8 @@ def test_contains_value(text: str, value: str, expected: bool) -> None:
         "The base rent for unit type D4 is not listed in the provided information.",
         "The sources do not confirm the sofa pickup cost for Swanvik Commons.",
         "The provided fee schedules do not specify a discount for paying in advance.",
+        "The provided unit listings do not include a base rent for unit type D4.",
+        "The provided pet policies do not recommend a veterinary clinic.",
         "",
     ],
 )
@@ -93,6 +95,7 @@ def test_refused_flag_counts_as_declined() -> None:
         "Do not give your key to a contractor.",
         "Water is not included in the rent.",
         "Your sister is not listed on the lease, so she can stay 12 nights.",
+        "The refrigerator is provided, but we do not supply a washing machine.",
     ],
 )
 def test_real_answers_are_not_declined(answer: str) -> None:

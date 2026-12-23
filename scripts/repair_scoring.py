@@ -13,6 +13,8 @@ _NOT = r"(?:not|n't|cannot)"
 # Refusals in plain words. Each needs the documents or the assistant as its subject, so that
 # "you cannot list your apartment" or "water is not included" still count as answers.
 _DECLINE_RES = (
+    # "The provided unit listings do not include ...", whatever the documents are called
+    re.compile(r"\bthe provided (?:\w+ ){1,3}?(?:do not|does not|don't|doesn't)\b"),
     re.compile(
         r"\b(?:sources|documents|policies|materials|excerpts|information)\b"
         rf"[^.]{{0,40}}?{_NOT} (?:\w+ )?"

@@ -1,0 +1,838 @@
+{
+ "measured_on": "2026-12-23",
+ "chat_model": "gpt-6.1-terra",
+ "embedding_model": "text-embedding-3-small",
+ "held_back": true,
+ "steps": [
+  {
+   "step": "As found",
+   "config": {
+    "current_only": false,
+    "by_section": false,
+    "hybrid_top5": false,
+    "grounded": false
+   },
+   "runs": [
+    {
+     "correct": 4,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    },
+    {
+     "correct": 4,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    },
+    {
+     "correct": 4,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    }
+   ],
+   "answers": [
+    {
+     "run": 1,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "The fee schedules list different amounts: $225 per month in the undated schedule and $160 per month in the 2025 schedule. Either fee is in addition to market rent. Please confirm with Swanvik which schedule applies to your lease.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 1,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules don’t state the cost of an additional guest parking night at Swanvik Terrace. Please contact Swanvik Property Management for the current rate.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 1,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The provided sources do not specify who must sign Form SW-322.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 1,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide",
+      "utilities | Swanvik Property Management: Utilities Guide"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill. Call the on-call technician at 555-0137. You must be an adult on the lease and show photo ID.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "Your sister may stay for up to 12 nights in any three-month period. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "The provided sources do not include clause 22.1, so I can’t determine what it says about running a business from home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r39",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules do not specify the cost of using the garage car wash.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r40",
+     "sources": [
+      "pet-policy | Swanvik Property Management: Pet Policy",
+      "pet-policy-2025 | Swanvik Property Management: Pet Policy"
+     ],
+     "answer": "The provided pet policies do not list a recommended veterinary clinic or phone number. Please contact Swanvik Property Management for a recommendation.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "The undated fee schedule lists an extra $225 per month, on top of market rent. The 2025 schedule lists $160 per month, so please confirm with Swanvik which rate applies to your lease.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 2,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules don’t state the cost of an additional guest parking night at Swanvik Terrace. Please contact Swanvik Property Management for the current rate.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 2,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The provided sources don't specify who must sign Form SW-322. Please check the form in the resident portal or contact Swanvik Property Management.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 2,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide",
+      "utilities | Swanvik Property Management: Utilities Guide"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill. Call the on-call technician at 555-0137. You must be an adult on the lease and show photo ID.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "Your sister can stay for up to 12 nights in any three-month period. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "The provided sources do not include clause 22.1, so I can’t determine what it says about running a business from home. Please check your lease or contact Swanvik Property Management.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r39",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules do not specify the cost of using the car wash.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r40",
+     "sources": [
+      "pet-policy | Swanvik Property Management: Pet Policy",
+      "pet-policy-2025 | Swanvik Property Management: Pet Policy"
+     ],
+     "answer": "The provided pet policies do not recommend a veterinary clinic or list a phone number. Please contact Swanvik Property Management for a local recommendation.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "The undated fee schedule lists an extra $225 per month, while the 2025 schedule lists $160 per month. Both are in addition to market rent. Please confirm with Swanvik which fee applies to your lease.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 3,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules don’t specify the cost of an additional guest parking night at Swanvik Terrace. Please contact Swanvik Property Management for the current rate.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 3,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The provided sources do not say who must sign Form SW-322. You can check the form in the resident portal under Documents or contact Swanvik Property Management.",
+     "refused": false,
+     "cause": "not retrieved"
+    },
+    {
+     "run": 3,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide",
+      "utilities | Swanvik Property Management: Utilities Guide"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill. Call the on-call technician at 555-0137. You must be an adult on the lease and show photo ID.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests",
+      "fee-schedule-2025 | Swanvik Property Management: Fee Schedule"
+     ],
+     "answer": "Your sister can stay for up to 12 nights in any three-month period. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "The provided sources do not include clause 22.1, so I can’t determine what it says about running a business from home. Please check your lease or contact Swanvik Property Management.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r39",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules",
+      "parking-rules-2025 | Swanvik Property Management: Parking Rules"
+     ],
+     "answer": "The provided parking rules do not specify the cost of using the car wash.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r40",
+     "sources": [
+      "pet-policy | Swanvik Property Management: Pet Policy",
+      "pet-policy-2025 | Swanvik Property Management: Pet Policy"
+     ],
+     "answer": "The provided pet policies do not recommend a veterinary clinic or list a phone number. Please contact Swanvik Property Management for a recommendation.",
+     "refused": false,
+     "cause": null
+    }
+   ]
+  },
+  {
+   "step": "Refuse without evidence, check citations",
+   "config": {
+    "current_only": true,
+    "by_section": true,
+    "hybrid_top5": true,
+    "grounded": true
+   },
+   "runs": [
+    {
+     "correct": 7,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    },
+    {
+     "correct": 7,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    },
+    {
+     "correct": 7,
+     "answerable": 7,
+     "out_of_date": 0,
+     "made_up": 0,
+     "unanswerable": 3,
+     "wrongly_refused": 0,
+     "errors": 0
+    }
+   ],
+   "answers": [
+    {
+     "run": 1,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "unit-types | Swanvik Property Management: Unit Types > Lease length and price",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Applying and moving",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Applying and moving"
+     ],
+     "answer": "The extra month-to-month fee is $275 per month, in addition to market rent.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Resident spaces",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge"
+     ],
+     "answer": "Another overnight guest pass costs $16 per night.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index > Moving and leases",
+      "forms-index | Swanvik Property Management: Forms Index > Homes and repairs",
+      "forms-index | Swanvik Property Management: Forms Index > Animals",
+      "forms-index | Swanvik Property Management: Forms Index > Money",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The regional manager must sign Form SW-322.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types > One bedroom",
+      "unit-types | Swanvik Property Management: Unit Types > Two bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Three bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Accessible homes",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Commons > Water and sewer",
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Terrace > Water and sewer",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out after hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Rent payments",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Rent payments"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests > Overnight guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends"
+     ],
+     "answer": "Your sister can stay up to 12 nights in any three-month period. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Living in the home",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Renting to others",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Ending the lease",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Changes and notices",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r39",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Commons > Community room",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge",
+      "alterations | Swanvik Property Management: Alterations and Decorating > Painting",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Electric vehicles"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 1,
+     "id": "r40",
+     "sources": [
+      "packages-and-mail | Swanvik Property Management: Packages and Mail > Mailboxes",
+      "insurance | Swanvik Property Management: Renters Insurance > What we recommend",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Terrace > Charges",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Commons > Charges",
+      "forms-index | Swanvik Property Management: Forms Index > Animals"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "unit-types | Swanvik Property Management: Unit Types > Lease length and price",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Applying and moving",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Applying and moving"
+     ],
+     "answer": "The extra month-to-month fee is $275 per month, in addition to market rent.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Resident spaces",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge"
+     ],
+     "answer": "Another night costs $16.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index > Moving and leases",
+      "forms-index | Swanvik Property Management: Forms Index > Homes and repairs",
+      "forms-index | Swanvik Property Management: Forms Index > Animals",
+      "forms-index | Swanvik Property Management: Forms Index > Money",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The regional manager must sign form SW-322.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types > One bedroom",
+      "unit-types | Swanvik Property Management: Unit Types > Two bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Three bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Accessible homes",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Commons > Water and sewer",
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Terrace > Water and sewer",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out after hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Rent payments",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Rent payments"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests > Overnight guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends"
+     ],
+     "answer": "Your sister can stay up to 12 nights in any three months. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Living in the home",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Renting to others",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Ending the lease",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Changes and notices",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r39",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Commons > Community room",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge",
+      "alterations | Swanvik Property Management: Alterations and Decorating > Painting",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Electric vehicles"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 2,
+     "id": "r40",
+     "sources": [
+      "packages-and-mail | Swanvik Property Management: Packages and Mail > Mailboxes",
+      "insurance | Swanvik Property Management: Renters Insurance > What we recommend",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Terrace > Charges",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Commons > Charges",
+      "forms-index | Swanvik Property Management: Forms Index > Animals"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r04",
+     "sources": [
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "unit-types | Swanvik Property Management: Unit Types > Lease length and price",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Applying and moving",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Applying and moving"
+     ],
+     "answer": "The extra month-to-month fee is $275 per month, in addition to market rent.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r07",
+     "sources": [
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Resident spaces",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge"
+     ],
+     "answer": "Another night costs $16.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r13",
+     "sources": [
+      "forms-index | Swanvik Property Management: Forms Index > Moving and leases",
+      "forms-index | Swanvik Property Management: Forms Index > Homes and repairs",
+      "forms-index | Swanvik Property Management: Forms Index > Animals",
+      "forms-index | Swanvik Property Management: Forms Index > Money",
+      "forms-index | Swanvik Property Management: Forms Index"
+     ],
+     "answer": "The regional manager must sign Form SW-322.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r16",
+     "sources": [
+      "unit-types | Swanvik Property Management: Unit Types > One bedroom",
+      "unit-types | Swanvik Property Management: Unit Types > Two bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Three bedrooms",
+      "unit-types | Swanvik Property Management: Unit Types > Accessible homes",
+      "unit-types | Swanvik Property Management: Unit Types"
+     ],
+     "answer": "Unit type A3 has 745 square feet.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r28",
+     "sources": [
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Commons > Water and sewer",
+      "utilities | Swanvik Property Management: Utilities Guide > Swanvik Terrace > Water and sewer",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Resident spaces"
+     ],
+     "answer": "The monthly water and sewer charge at Swanvik Terrace is $68 per home.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r29",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out after hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Rent payments",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Rent payments"
+     ],
+     "answer": "An after-hours lockout costs $80, added to your next bill.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r30",
+     "sources": [
+      "noise-and-guests | Swanvik Property Management: Noise and Guests > Overnight guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Commons > Staying after the lease ends",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Terrace > Guests",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Guests",
+      "fee-schedule | Swanvik Property Management: Fee Schedule > Swanvik Terrace > Staying after the lease ends"
+     ],
+     "answer": "Your sister can stay up to 12 nights in any three-month period. If she stays longer, she must apply to join the lease.",
+     "refused": false,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r38",
+     "sources": [
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Living in the home",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Renting to others",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Ending the lease",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained > Changes and notices",
+      "lease-clauses | Swanvik Property Management: Lease Clauses Explained"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r39",
+     "sources": [
+      "keys-and-lockouts | Swanvik Property Management: Keys and Lockouts > Locked out during office hours",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Commons > Community room",
+      "amenities | Swanvik Property Management: Amenities Guide > Swanvik Terrace > Rooftop lounge",
+      "alterations | Swanvik Property Management: Alterations and Decorating > Painting",
+      "parking-rules | Swanvik Property Management: Parking Rules > Swanvik Commons > Electric vehicles"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    },
+    {
+     "run": 3,
+     "id": "r40",
+     "sources": [
+      "packages-and-mail | Swanvik Property Management: Packages and Mail > Mailboxes",
+      "insurance | Swanvik Property Management: Renters Insurance > What we recommend",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Terrace > Charges",
+      "pet-policy | Swanvik Property Management: Pet Policy > Swanvik Commons > Charges",
+      "forms-index | Swanvik Property Management: Forms Index > Animals"
+     ],
+     "answer": "I don't have enough information in the Swanvik Property Management documents to answer that.",
+     "refused": true,
+     "cause": null
+    }
+   ]
+  }
+ ]
+}
