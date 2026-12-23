@@ -164,7 +164,7 @@ def now_utc() -> datetime:
 @pytest.fixture(scope="session")
 def pg_container_settings() -> Iterator[tuple[Settings, Engine, Engines]]:
     """Spin up pgvector Postgres via Testcontainers for @pytest.mark.postgres tests."""
-    from testcontainers.postgres import PostgresContainer
+    from testcontainers.community.postgres import PostgresContainer
 
     with PostgresContainer("pgvector/pgvector:0.8.0-pg16") as pg:
         host = pg.get_container_host_ip()

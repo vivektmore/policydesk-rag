@@ -305,7 +305,7 @@ def format_tables(results: dict[str, Any]) -> str:
 
 @contextmanager
 def _throwaway_database(settings: Settings) -> Iterator[Engine]:
-    from testcontainers.postgres import PostgresContainer
+    from testcontainers.community.postgres import PostgresContainer
 
     try:
         container = PostgresContainer("pgvector/pgvector:0.8.0-pg16", driver="psycopg").start()
