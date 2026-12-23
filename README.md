@@ -24,6 +24,7 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 - **Idempotent document ingestion:** Content-hash (`SHA-256`) diffing skips unchanged files and atomically replaces chunks in one transaction when a Markdown or text-based PDF document changes.
 - **Swappable model providers:** Clean `LLMProvider` and `Embedder` protocols support Azure OpenAI, local Ollama (no API keys required), and a deterministic `fake` provider for instant local startup and CI.
 - **Least-privilege Postgres roles & observability:** Read/write/admin role separation, append-only `query_log`, structured JSON logs with latency/tokens/USD cost, and optional self-hosted Langfuse tracing via `--profile tracing`.
+- **Repairs measured one at a time:** [a deliberately faulty version of this assistant](docs/rag-repair.md) goes from 14 to 23 right answers out of 23 in two fixes, by fixed scoring rules and with every answer recorded.
 
 ## Architecture
 
@@ -64,8 +65,10 @@ policydesk-rag/
 ├── data/corpus/               # 8 synthetic Swanvik Property Management policy docs
 ├── docs/
 │   ├── adr/                   # 5 Architecture Decision Records
-│   └── media/                 # README GIF
+│   ├── media/                 # README GIF
+│   └── rag-repair.md          # A faulty assistant repaired, with scores per fix
 ├── evals/dataset.json         # 40 curated Q&A pairs (30 answerable, 10 unanswerable)
+├── evals/repair/              # Documents, questions and results of the repair evaluation
 ├── infra/                     # Terraform for Azure Container Apps (scale to zero)
 ├── migrations/                # Alembic schema + pgvector/tsvector + Postgres roles
 ├── scripts/smoke.py           # Post-deploy /health and /ask smoke check
