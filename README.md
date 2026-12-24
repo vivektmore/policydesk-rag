@@ -27,6 +27,10 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 - **A chat window for any website:** one script line adds it. Visitors see the policy text behind each answer and can ask follow-ups like "And for two cats?". Only the websites you list can show it, and questions are limited per visitor and per day. To try it, start the app and open `/site` ([how to add it](docs/chat-window.md)).
 - **Repairs measured one at a time:** [a deliberately faulty version of this assistant](docs/rag-repair.md) goes from 14 to 23 right answers out of 23 in two fixes, by fixed scoring rules and with every answer recorded.
 
+![On the sample website, a visitor opens the chat and asks when rent is due, then what happens if they pay late, opens the policy text behind the answer, and asks for the rooftop lounge Wi-Fi password, which the policies don't have, so the chat gives the leasing office's contacts](docs/media/website-chat.gif)
+
+The website chat on the sample page `/site`: an answer, a follow-up, the policy text behind it, and a question the policies don't cover. Recorded locally with the keyless `fake` provider, which quotes the closest policy line; a real model writes its own answers (see [Numbers](#numbers)).
+
 ## Architecture
 
 ```mermaid
