@@ -24,6 +24,7 @@ Recorded against the deployed service on Azure (Azure OpenAI `gpt-4o-mini`, `sec
 - **Idempotent document ingestion:** Content-hash (`SHA-256`) diffing skips unchanged files and atomically replaces chunks in one transaction when a Markdown or text-based PDF document changes.
 - **Swappable model providers:** Clean `LLMProvider` and `Embedder` protocols support Azure OpenAI, local Ollama (no API keys required), and a deterministic `fake` provider for instant local startup and CI.
 - **Least-privilege Postgres roles & observability:** Read/write/admin role separation, append-only `query_log`, structured JSON logs with latency/tokens/USD cost, and optional self-hosted Langfuse tracing via `--profile tracing`.
+- **A chat window for any website:** one script line adds it. Visitors see the policy text behind each answer and can ask follow-ups like "And for two cats?". Only the websites you list can show it, and questions are limited per visitor and per day. To try it, start the app and open `/site` ([how to add it](docs/chat-window.md)).
 - **Repairs measured one at a time:** [a deliberately faulty version of this assistant](docs/rag-repair.md) goes from 14 to 23 right answers out of 23 in two fixes, by fixed scoring rules and with every answer recorded.
 
 ## Architecture
@@ -57,6 +58,7 @@ flowchart LR
 - [ADR 0003 — Section-aware chunking and idempotent SHA-256 re-ingestion](docs/adr/0003-chunking-and-idempotent-reingestion.md)
 - [ADR 0004 — Relevance threshold gate and post-generation citation verification](docs/adr/0004-citation-verification-and-refusal-gate.md)
 - [ADR 0005 — Self-hosted Langfuse local profile and lean Azure Container Apps sidecar](docs/adr/0005-langfuse-local-profile-and-azure-sidecar.md)
+- [ADR 0006 — Website chat in a frame served by this app](docs/adr/0006-website-chat-in-a-frame.md)
 
 ## Project structure
 
@@ -64,10 +66,12 @@ flowchart LR
 policydesk-rag/
 ├── data/corpus/               # 8 synthetic Swanvik Property Management policy docs
 ├── docs/
-│   ├── adr/                   # 5 Architecture Decision Records
+│   ├── adr/                   # 6 Architecture Decision Records
+│   ├── chat-window.md         # How to add the chat to a website
 │   ├── media/                 # README GIF
 │   └── rag-repair.md          # A faulty assistant repaired, with scores per fix
 ├── evals/dataset.json         # 40 curated Q&A pairs (30 answerable, 10 unanswerable)
+├── evals/followups.json       # 10 follow-up questions for the chat
 ├── evals/repair/              # Documents, questions and results of the repair evaluation
 ├── infra/                     # Terraform for Azure Container Apps (scale to zero)
 ├── migrations/                # Alembic schema + pgvector/tsvector + Postgres roles
@@ -76,6 +80,7 @@ policydesk-rag/
 ├── tests/
 │   ├── unit/                  # Pure logic, providers, auth, pipeline, CLI tests
 │   ├── integration/           # API contract, 40-question eval through Postgres, roles and grants
+│   ├── browser/               # The chat window in a real browser
 │   └── e2e/                   # Live docker compose smoke tests
 ├── compose.yaml               # Postgres + migrate + app (+ optional ollama & tracing profiles)
 ├── Dockerfile                 # Multi-stage non-root Python 3.12 image
@@ -116,6 +121,8 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000) to ask questions, switch ret
 | `GET /` | none | Web UI |
 | `GET /health` | none | `200` when the database answers, else `503` |
 | `POST /ask` | none (rate-limited per IP) | `{"question": "...", "strategy": "section-hybrid"}` → answer, citations, cost and latency |
+| `GET /site` | none | A sample website with the chat window |
+| `POST /chat/ask` | none (rate-limited per IP) | `{"question": "...", "previous_question": "..."}` → answer and sources, for the chat window |
 | `GET /documents` | none | Lists ingested documents with chunk counts |
 | `POST /documents` | `Authorization: Bearer <key>` | JSON `{"source_id", "title", "content"}` (Markdown) |
 | `POST /documents/upload` | `Authorization: Bearer <key>` | Multipart `source_id`, optional `title`, `file` (`.md` or text-based `.pdf`) |
@@ -178,6 +185,10 @@ uv sync --extra eval
 uv run policydesk eval --strategies fixed-vector,section-vector,section-hybrid --ragas
 ```
 
+### Chat follow-ups with Azure OpenAI (`gpt-6.1-terra` + `text-embedding-3-small`, measured `2026-12-24`)
+
+**10 of 10 answered correctly**, each citing the expected section, in 3.2 to 4.5 s. This is one run of the ten pairs in [`evals/followups.json`](evals/followups.json), judged by reading each answer against its reference. One answer was thinner than its reference: it said the pet deposit is refundable but left out that the $150 pet fee isn't.
+
 ## Production readiness
 
 | Quality | What's in place | Where to look |
@@ -222,7 +233,7 @@ The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-smal
 - Tune `MIN_VECTOR_SIMILARITY` / `MIN_HYBRID_VECTOR_FLOOR` for Ollama `nomic-embed-text` (the defaults are tuned for Azure `text-embedding-3-small`), and add off-topic questions to `evals/dataset.json` so the gate's refusals are scored, not only the model's
 - Raise the Azure OpenAI rate limit or lower Ragas concurrency so every answered row gets judged
 - Cross-encoder reranker over top-20 hybrid candidates for higher precision on dense multi-clause policies
-- Multi-turn conversation memory with standalone follow-up query rewriting
+- Chat memory longer than the previous question
 - OCR pipeline for scanned/image-only PDF leases and addenda
 - Server-Sent Events (SSE) token streaming in `/ask` and the web UI
 - Document-level RBAC / multi-tenant property isolation

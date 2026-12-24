@@ -13,12 +13,12 @@ One script line adds a button. The button opens `/chat`, a small page served by 
 - **What it returns:** the answer and its sources. No cost, tokens, provider or scores.
 - **Follow-up questions:** the window sends the visitor's previous question. The search runs for the new question and for both together, in one embedding call, and the model sees the previous one marked as context. Without a previous question the prompt is unchanged, so the evaluation results still hold.
 
-The follow-up search is tested on ten pairs (`evals/followups.json`) with the keyless provider. **Answers to follow-ups have not been measured with a real model yet.**
+The follow-up search is tested on ten pairs (`evals/followups.json`) with the keyless provider. With `gpt-6.1-terra` and `text-embedding-3-small`, all ten were answered correctly in one run on 2026-12-24, judged by reading each answer against its reference.
 
 ## Alternatives considered
 - **A React component:** adds a second language and build, and websites without React would still need a script version.
 - **Drawing the chat in the client's page:** the API would have to accept calls from other sites, and any script on that page could read the conversation.
-- **Rewriting follow-ups with a second model call:** more delay and cost on each question. Worth another look if follow-ups turn out weak with a real model.
+- **Rewriting follow-ups with a second model call:** more delay and cost on each question. Not needed so far: all ten follow-ups were answered correctly without it.
 - **Searching for both questions only when the first search is weak:** a short follow-up can match an unrelated document well enough to look strong, and the right one would then be missed.
 
 ## Consequences
