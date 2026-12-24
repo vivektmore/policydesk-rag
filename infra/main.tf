@@ -175,6 +175,18 @@ resource "azurerm_container_app" "app" {
         value = tostring(var.automation_paused)
       }
       env {
+        name  = "CHAT_ALLOWED_SITES"
+        value = join(",", var.chat_allowed_sites)
+      }
+      env {
+        name  = "DAILY_QUESTION_LIMIT"
+        value = tostring(var.daily_question_limit)
+      }
+      env {
+        name  = "LLM_MAX_OUTPUT_TOKENS"
+        value = tostring(var.llm_max_output_tokens)
+      }
+      env {
         name  = "HOST"
         value = "0.0.0.0"
       }

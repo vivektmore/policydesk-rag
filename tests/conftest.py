@@ -18,7 +18,7 @@ from policydesk.bootstrap import ensure_login_roles, migrate, verify_embedding_d
 from policydesk.chunking import chunk_by_section, chunk_fixed
 from policydesk.config import Settings
 from policydesk.db import Engines, make_admin_engine, make_engines
-from policydesk.ingest import extract_title
+from policydesk.ingest import delete_document, extract_title, ingest_directory
 from policydesk.models import ChunkingMode, Strategy
 from policydesk.providers import FakeEmbedder
 from policydesk.scoring import RetrievedChunk, rrf_merge
@@ -192,3 +192,22 @@ def pg_container_settings() -> Iterator[tuple[Settings, Engine, Engines]]:
         finally:
             engines.dispose()
             admin_engine.dispose()
+
+
+@pytest.fixture
+def seeded_corpus(
+    pg_container_settings: tuple[Settings, Engine, Engines],
+) -> Iterator[tuple[Settings, Engines]]:
+    """Seed the Swanvik corpus for one test and remove it afterwards (the container is shared)."""
+    cfg, _, engines = pg_container_settings
+    embedder = FakeEmbedder(cfg.embedding_dimensions)
+    with Session(engines.write) as s, s.begin():
+        results = ingest_directory(
+            s, embedder, CORPUS_DIR, datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
+        )
+    try:
+        yield cfg, engines
+    finally:
+        with Session(engines.write) as s, s.begin():
+            for r in results:
+                delete_document(s, r.source_id)

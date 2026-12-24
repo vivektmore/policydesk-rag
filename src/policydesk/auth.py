@@ -1,10 +1,10 @@
-"""API keys for write endpoints and fixed-window in-memory rate limiting."""
+"""API keys for write endpoints and in-memory limits per caller and per day."""
 
 import hashlib
 import math
 import secrets
 import threading
-from datetime import datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -93,3 +93,29 @@ class RateLimiter:
             ]
             for k in expired:
                 self._windows.pop(k, None)
+
+
+class DailyLimit:
+    """Counts questions from every caller together; starts again at 00:00 UTC or on restart."""
+
+    def __init__(self, limit: int) -> None:
+        self._limit = limit
+        self._day: date | None = None
+        self._count = 0
+        self._lock = threading.Lock()
+
+    def allow(self, now: datetime) -> bool:
+        today = now.astimezone(UTC).date()
+        with self._lock:
+            if self._day != today:
+                self._day, self._count = today, 0
+            if self._count >= self._limit:
+                return False
+            self._count += 1
+            return True
+
+    @staticmethod
+    def retry_after(now: datetime) -> int:
+        utc = now.astimezone(UTC)
+        midnight = utc.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        return max(1, math.ceil((midnight - utc).total_seconds()))

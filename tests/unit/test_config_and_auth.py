@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from pydantic import SecretStr, ValidationError
 
-from policydesk.auth import RateLimiter, generate_key, hash_key, parse_bearer
+from policydesk.auth import DailyLimit, RateLimiter, generate_key, hash_key, parse_bearer
 from policydesk.config import Settings
 from tests.conftest import make_test_settings
 
@@ -119,3 +121,68 @@ def test_empty_temperature_env_means_unset(monkeypatch: pytest.MonkeyPatch) -> N
     assert make_test_settings().azure_openai_temperature is None
     monkeypatch.setenv("AZURE_OPENAI_TEMPERATURE", "0.5")
     assert make_test_settings().azure_openai_temperature == 0.5
+
+
+def test_chat_sites_are_off_by_default_and_read_as_a_comma_separated_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert Settings(_env_file=None).chat_allowed_sites == ()  # type: ignore[call-arg]
+    monkeypatch.setenv(
+        "CHAT_ALLOWED_SITES", " https://www.Example.com/ ,https://shop.example.com:8443, "
+    )
+    cfg = Settings(_env_file=None)  # type: ignore[call-arg]
+    assert cfg.chat_allowed_sites == ("https://www.example.com", "https://shop.example.com:8443")
+
+
+@pytest.mark.parametrize(
+    "site",
+    [
+        "https://*.example.com",
+        "*",
+        "https://example.com/page",
+        "https://user@example.com",
+        "http://example.com",
+        "example.com",
+        "https://example.com; script-src *",
+        "https://example.com https://other.example.com",
+        "https://example.com\nx",
+        "https://example.com:99999",
+        "https://",
+    ],
+)
+def test_chat_site_must_be_one_exact_https_address(site: str) -> None:
+    with pytest.raises(ValidationError, match="CHAT_ALLOWED_SITES"):
+        make_test_settings(chat_allowed_sites=(site,))
+
+
+def test_plain_http_chat_site_only_for_this_computer_and_only_locally() -> None:
+    local = make_test_settings(chat_allowed_sites=("http://localhost:8000", "http://127.0.0.1"))
+    assert local.chat_allowed_sites == ("http://localhost:8000", "http://127.0.0.1")
+    with pytest.raises(ValidationError, match="CHAT_ALLOWED_SITES"):
+        make_test_settings(
+            chat_allowed_sites=("http://localhost:8000",),
+            app_env="production",
+            database_url_read=SecretStr("postgresql+psycopg://r:real-pw@db/policydesk"),
+            database_url_write=SecretStr("postgresql+psycopg://w:real-pw@db/policydesk"),
+        )
+
+
+def test_daily_limit_counts_all_callers_and_restarts_at_midnight_utc() -> None:
+    limit = DailyLimit(2)
+    late = datetime(2026, 12, 23, 23, 59, 0, tzinfo=UTC)
+    assert limit.allow(late)
+    assert limit.allow(late)
+    assert not limit.allow(late)
+    assert limit.retry_after(late) == 60
+    assert limit.allow(late + timedelta(minutes=1))
+
+
+def test_empty_output_cap_means_no_cap(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings(_env_file=None).llm_max_output_tokens == 800  # type: ignore[call-arg]
+    monkeypatch.setenv("LLM_MAX_OUTPUT_TOKENS", "")
+    assert Settings(_env_file=None).llm_max_output_tokens is None  # type: ignore[call-arg]
+
+
+def test_chat_site_port_takes_plain_digits_only() -> None:
+    with pytest.raises(ValidationError, match="CHAT_ALLOWED_SITES"):
+        make_test_settings(chat_allowed_sites=("https://example.com:\u0661\u0662",))

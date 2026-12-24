@@ -74,6 +74,24 @@ variable "budget_contact_emails" {
   }
 }
 
+variable "chat_allowed_sites" {
+  description = "Websites that may show the chat window, as exact addresses such as https://www.example.com. Empty turns the chat off."
+  type        = list(string)
+  default     = []
+}
+
+variable "daily_question_limit" {
+  description = "Questions a day from everyone together, the chat and /ask."
+  type        = number
+  default     = 500
+}
+
+variable "llm_max_output_tokens" {
+  description = "Longest answer the model may write. Reasoning models count hidden thinking too and need far more than 800."
+  type        = number
+  default     = 800
+}
+
 variable "automation_paused" {
   description = "Kill switch: true pauses automated actions (see docs/operations.md)."
   type        = bool

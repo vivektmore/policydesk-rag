@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -465,3 +466,36 @@ def test_kill_switch_stops_answers_but_not_reads() -> None:
     assert "paused" in res.json()["error"]
     assert not llm.method_calls
     assert client.get("/").status_code == 200
+
+
+def test_daily_limit_stops_every_caller_and_paused_calls_do_not_count() -> None:
+    def client_for(**overrides: object) -> TestClient:
+        cfg = make_test_settings(daily_question_limit=2, trusted_proxy_hops=1, **overrides)
+        return TestClient(
+            build_app(cfg, _mock_engines(), embedder=FakeEmbedder(64), llm=FakeLLMProvider())
+        )
+
+    def ask(client: TestClient, ip: str) -> httpx.Response:
+        return client.post("/ask", json={"question": "Quiet?"}, headers={"X-Forwarded-For": ip})
+
+    with (
+        patch("policydesk.api.Session"),
+        patch("policydesk.api.answer_question", return_value=_sample_response()) as answer,
+        patch("policydesk.api.write_query_log"),
+    ):
+        client = client_for()
+        assert [ask(client, f"203.0.113.{i}").status_code for i in (1, 2)] == [200, 200]
+        full = ask(client, "203.0.113.3")
+        assert full.status_code == 429
+        assert full.json()["code"] == "daily_limit"
+        assert 0 < int(full.headers["Retry-After"]) <= 86_400
+        assert answer.call_count == 2
+
+        # A caller stopped by its own limit must not use up everyone's day.
+        client = client_for(rate_limit_per_minute=1)
+        assert [ask(client, "203.0.113.1").status_code for _ in range(4)] == [200, 429, 429, 429]
+        assert ask(client, "203.0.113.2").status_code == 200
+
+    paused = client_for(automation_paused=True)
+    codes = [ask(paused, f"203.0.113.{i}").json()["code"] for i in range(4)]
+    assert codes == ["paused"] * 4

@@ -13,6 +13,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 dist/
+browser-pictures/
 
 # Video/media working files (recordings, renders, voice-over); only GIFs in docs/media are committed
 media-src/

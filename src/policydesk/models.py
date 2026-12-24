@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from enum import StrEnum
+from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 
 class ChunkingMode(StrEnum):
@@ -53,6 +54,32 @@ class AskResponse(BaseModel):
     tokens_in: int
     tokens_out: int
     cost_usd: float
+
+
+# Trimmed before it is measured, so a question of only spaces is turned away.
+ChatQuestion = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)
+]
+
+
+class ChatRequest(BaseModel):
+    question: ChatQuestion
+    previous_question: ChatQuestion | None = None
+
+
+class ChatSource(BaseModel):
+    title: str
+    section: str
+    passage: str
+
+
+class ChatReply(BaseModel):
+    """The website chat's reply: no cost, tokens, provider or scores."""
+
+    request_id: str
+    answer: str
+    refused: bool
+    sources: list[ChatSource]
 
 
 class RawLLMAnswer(BaseModel):

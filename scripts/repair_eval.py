@@ -334,7 +334,8 @@ def run(settings: Settings, *, order: Sequence[str], runs: int, held_back: bool,
     if held_back:
         steps = [steps[0], steps[-1]]
     with _throwaway_database(settings) as engine:
-        embedder, llm = build_providers(settings)
+        # The published results were measured without an answer length cap.
+        embedder, llm = build_providers(settings.model_copy(update={"llm_max_output_tokens": None}))
         results = measure(
             engine, settings, embedder, llm, steps=steps, runs=runs, held_back=held_back
         )

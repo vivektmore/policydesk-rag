@@ -37,11 +37,11 @@ def load_system_prompt() -> str:
     return _PROMPT_PATH.read_text(encoding="utf-8").strip()
 
 
-_SOURCE_TAG_RE = re.compile(r"<(\s*/?\s*source)", re.IGNORECASE)
+_SOURCE_TAG_RE = re.compile(r"<(\s*(?:/\s*)?source)", re.IGNORECASE)
 
 
 def _fence_body(text: str) -> str:
-    """Neutralise <source>/</source> tags in document text so it can't leave its block.
+    """Neutralise <source>/</source> tags so documents and questions can't fake a block.
 
     Only the tag is escaped; other characters reach the model unchanged, so answers that
     quote the source stay readable.
@@ -54,14 +54,20 @@ def _fence_attr(text: str) -> str:
     return html.escape(text, quote=True)
 
 
-def build_user_prompt(question: str, chunks: Sequence[RetrievedChunk]) -> str:
+def build_user_prompt(
+    question: str, chunks: Sequence[RetrievedChunk], *, previous_question: str | None = None
+) -> str:
     blocks = [
         f'<source id="{c.chunk_id}" doc="{_fence_attr(c.source_id)}" '
         f'section="{_fence_attr(c.section)}">\n{_fence_body(c.content)}\n</source>'
         for c in chunks
     ]
     joined = "\n\n".join(blocks)
-    return f"Sources:\n{joined}\n\nQuestion: {question.strip()}"
+    earlier = ""
+    if previous_question:
+        one_line = " ".join(_fence_body(previous_question).split())
+        earlier = f"Earlier question, for context only: {one_line}\n\n"
+    return f"Sources:\n{joined}\n\n{earlier}Question: {_fence_body(question.strip())}"
 
 
 RetrieveFn = Callable[[str, list[float], ChunkingMode, int], list[RetrievedChunk]]
@@ -100,6 +106,17 @@ def make_retrieve(
     return _retrieve
 
 
+def search_texts(question: str, previous_question: str | None) -> list[str]:
+    """What to search for: the question, and for a follow-up also both questions together.
+
+    "And for two cats?" finds little alone. Both searches always run, because a short
+    follow-up can also match an unrelated document well enough to look like a good result.
+    """
+    if not previous_question:
+        return [question]
+    return [question, f"{previous_question}\n{question}"]
+
+
 def run_rag(
     *,
     question: str,
@@ -109,33 +126,46 @@ def run_rag(
     llm: LLMProvider,
     tracer: Tracer,
     retrieve: RetrieveFn,
+    previous_question: str | None = None,
 ) -> RagResult:
     """Answer one question without writing to the database.
+
+    ``previous_question`` helps with a follow-up: it widens the search and is shown to the
+    model as context.
 
     Raises ProviderError (with ``request_id`` set) if the embedder or LLM fails.
     """
     request_id = uuid.uuid4().hex
     started = time.perf_counter()
     try:
-        embed_res = embedder.embed([question])
-        chunks = retrieve(
-            question, embed_res.vectors[0], strategy.chunking_mode, settings.retrieval_top_k
-        )
+        texts = search_texts(question, previous_question)
+        embed_res = embedder.embed(texts)
+        searches = [
+            retrieve(text, vector, strategy.chunking_mode, settings.retrieval_top_k)
+            for text, vector in zip(texts, embed_res.vectors, strict=True)
+        ]
+        chunks = list({c.chunk_id: c for hits in searches for c in hits}.values())
         tokens_in = 0
         tokens_out = 0
         raw_cited_ids: tuple[int, ...] = ()
-        if not passes_relevance_gate(
-            chunks,
-            strategy,
-            min_vector_similarity=settings.min_vector_similarity,
-            min_hybrid_vector_floor=settings.min_hybrid_vector_floor,
+        if not any(
+            passes_relevance_gate(
+                hits,
+                strategy,
+                min_vector_similarity=settings.min_vector_similarity,
+                min_hybrid_vector_floor=settings.min_hybrid_vector_floor,
+            )
+            for hits in searches
         ):
             answer = REFUSAL_MESSAGE
             refused = True
             refusal_reason: str | None = "low_relevance"
             citations: list[Citation] = []
         else:
-            llm_res = llm.generate(load_system_prompt(), build_user_prompt(question, chunks))
+            llm_res = llm.generate(
+                load_system_prompt(),
+                build_user_prompt(question, chunks, previous_question=previous_question),
+            )
             tokens_in = llm_res.tokens_in
             tokens_out = llm_res.tokens_out
             if not llm_res.parsed.refused:

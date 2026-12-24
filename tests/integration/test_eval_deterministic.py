@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 
 import pytest
@@ -15,31 +14,13 @@ from policydesk.config import Settings
 from policydesk.db import Engines, QueryLog
 from policydesk.errors import ProviderError
 from policydesk.eval_runner import evaluate_strategy, load_eval_dataset
-from policydesk.ingest import delete_document, ingest_directory
 from policydesk.models import QueryOutcome, Strategy
 from policydesk.providers import EmbedResult, FakeEmbedder, FakeLLMProvider
 from policydesk.tracing import Tracer
-from tests.conftest import CORPUS_DIR, EVAL_DATASET_PATH
+from tests.conftest import EVAL_DATASET_PATH
 
 pytestmark = pytest.mark.postgres
 _NOW = datetime(2026, 12, 12, 12, 0, tzinfo=UTC)
-
-
-@pytest.fixture
-def seeded_corpus(
-    pg_container_settings: tuple[Settings, Engine, Engines],
-) -> Iterator[tuple[Settings, Engines]]:
-    """Seed the Swanvik corpus for one test and remove it afterwards (the container is shared)."""
-    cfg, _, engines = pg_container_settings
-    embedder = FakeEmbedder(cfg.embedding_dimensions)
-    with Session(engines.write) as s, s.begin():
-        results = ingest_directory(s, embedder, CORPUS_DIR, _NOW)
-    try:
-        yield cfg, engines
-    finally:
-        with Session(engines.write) as s, s.begin():
-            for r in results:
-                delete_document(s, r.source_id)
 
 
 def test_deterministic_40_question_eval_through_postgres(

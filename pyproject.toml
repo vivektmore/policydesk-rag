@@ -55,6 +55,7 @@ dev = [
     "pre-commit>=4.0.0",
     "pytest>=8.3.0",
     "pytest-cov>=6.0.0",
+    "pytest-playwright>=0.7.0",
     "ruff>=0.9.0",
     "testcontainers[postgres]>=4.15.0",
 ]
@@ -81,9 +82,10 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-m 'not e2e' --cov=policydesk --cov-branch --cov-report=term-missing"
+addopts = "-m 'not e2e and not browser' --cov=policydesk --cov-branch --cov-report=term-missing"
 markers = [
     "e2e: end-to-end tests that need a running compose stack",
+    "browser: tests of the website chat in Chromium (needs Docker and `playwright install chromium`)",
     "postgres: integration tests that require Docker and Testcontainers Postgres",
 ]
 

@@ -3,6 +3,7 @@
 import hashlib
 import itertools
 import json
+import logging
 import math
 import re
 import time
@@ -23,13 +24,13 @@ from policydesk.config import Settings
 from policydesk.errors import ProviderError
 from policydesk.models import RawLLMAnswer
 
+logger = logging.getLogger("policydesk.providers")
+
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 EMBED_BATCH_SIZE = 64
 _SHAPE_ERRORS = (KeyError, IndexError, TypeError, ValueError, AttributeError)
-_SOURCE_RE = re.compile(
-    r'<source\s+id="(?P<id>\d+)"[^>]*>(?P<body>.*?)</source>',
-    re.DOTALL,
-)
+_SOURCE_OPEN_RE = re.compile(r'<source id="(?P<id>[0-9]{1,18})"[^<>]*>')
+_EARLIER_RE = re.compile(r"\nEarlier question, for context only: (?P<text>.*)\n")
 _STOPWORDS = frozenset(
     {
         "the",
@@ -99,6 +100,16 @@ def _parse_llm_json(raw_text: str) -> RawLLMAnswer:
         raise ProviderError(f"model returned invalid JSON response: {exc}") from exc
 
 
+def _cut_off_answer(tokens_in: int, tokens_out: int) -> LLMResult:
+    """An answer that hit the length cap is incomplete, so it counts as a refusal."""
+    logger.warning(
+        "answer cut off by LLM_MAX_OUTPUT_TOKENS", extra={"fields": {"tokens_out": tokens_out}}
+    )
+    return LLMResult(
+        parsed=RawLLMAnswer(answer="", refused=True), tokens_in=tokens_in, tokens_out=tokens_out
+    )
+
+
 def _token_hash_vector(text: str, dims: int) -> list[float]:
     """Deterministic unit-normalized hashed bag-of-words + bigram embedding."""
     vec = [0.0] * dims
@@ -133,6 +144,16 @@ class FakeEmbedder:
         return EmbedResult(vectors=vectors, tokens_used=tokens)
 
 
+def _read_sources(prompt: str) -> list[tuple[int, str]]:
+    """The (id, text) of each source block that ``build_user_prompt`` wrote."""
+    sources = []
+    for part in prompt.split("</source>")[:-1]:
+        opening = _SOURCE_OPEN_RE.search(part)
+        if opening:
+            sources.append((int(opening["id"]), part[opening.end() :].strip()))
+    return sources
+
+
 class FakeLLMProvider:
     """Deterministic extractive responder for CI and zero-key quick start."""
 
@@ -141,9 +162,7 @@ class FakeLLMProvider:
         return "fake"
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResult:
-        sources = [
-            (int(m.group("id")), m.group("body").strip()) for m in _SOURCE_RE.finditer(user_prompt)
-        ]
+        sources = _read_sources(user_prompt)
         if not sources:
             return LLMResult(
                 parsed=RawLLMAnswer(answer="", cited_chunk_ids=[], refused=True),
@@ -186,13 +205,20 @@ class FakeLLMProvider:
             "does",
             "there",
         }
-        q_terms = {
-            t for t in _TOKEN_RE.findall(question.lower()) if len(t) > 2 and t not in boilerplate
-        }
+
+        def _terms(text: str) -> set[str]:
+            found = _TOKEN_RE.findall(text.lower())
+            return {t for t in found if len(t) > 2 and t not in boilerplate}
+
+        new_terms = _terms(question)
+        earlier = _EARLIER_RE.search(user_prompt)
+        q_terms = new_terms | (_terms(earlier["text"]) if earlier else set())
 
         best_id = sources[0][0]
         best_sentence = sources[0][1].splitlines()[0]
         best_overlap = 0
+        best_score = 0
+        best_has_new_term = False
         for cid, body in sources:
             for sentence in re.split(r"(?<=[.!?])\s+|\n+", body):
                 clean = sentence.strip().lstrip("-* ").strip()
@@ -200,13 +226,19 @@ class FakeLLMProvider:
                     continue
                 s_terms = set(_TOKEN_RE.findall(clean.lower()))
                 overlap = len(q_terms & s_terms)
-                if overlap > best_overlap:
+                # In a follow-up, words of the new question count half as much again.
+                score = 2 * overlap + len(new_terms & s_terms)
+                if score > best_score:
+                    best_score = score
+                    best_has_new_term = bool(new_terms & s_terms)
                     best_overlap = overlap
                     best_id = cid
                     best_sentence = clean
 
         min_overlap = 2 if len(q_terms) >= 3 else 1
-        if q_terms and best_overlap < min_overlap:
+        # The earlier question alone must not answer a new, unrelated one.
+        unrelated = len(new_terms) >= 2 and not best_has_new_term
+        if q_terms and (best_overlap < min_overlap or unrelated):
             return LLMResult(
                 parsed=RawLLMAnswer(answer="", cited_chunk_ids=[], refused=True),
                 tokens_in=len(system_prompt.split()) + len(user_prompt.split()),
@@ -352,6 +384,7 @@ class AzureOpenAILLM:
         self._version = settings.azure_openai_api_version
         self._deployment = settings.azure_openai_chat_deployment
         self._temperature = settings.azure_openai_temperature
+        self._max_output_tokens = settings.llm_max_output_tokens
         self._timeout = settings.llm_timeout_seconds
         self._retries = settings.llm_max_retries
         self._budget = settings.llm_total_budget_seconds
@@ -374,6 +407,8 @@ class AzureOpenAILLM:
         }
         if self._temperature is not None:
             body["temperature"] = self._temperature
+        if self._max_output_tokens is not None:
+            body["max_completion_tokens"] = self._max_output_tokens
         data = _post_json(
             url,
             body,
@@ -384,12 +419,16 @@ class AzureOpenAILLM:
         )
         payload: Any = data
         try:
-            content = payload["choices"][0]["message"]["content"]
+            choice = payload["choices"][0]
+            content = choice["message"]["content"]
+            cut_off = choice.get("finish_reason") == "length"
             usage = payload.get("usage")
             tokens_in = int(usage.get("prompt_tokens", 0)) if isinstance(usage, dict) else 0
             tokens_out = int(usage.get("completion_tokens", 0)) if isinstance(usage, dict) else 0
         except _SHAPE_ERRORS as exc:
             raise ProviderError("Azure chat response was malformed") from exc
+        if cut_off:
+            return _cut_off_answer(tokens_in, tokens_out)
         if not isinstance(content, str):
             raise ProviderError("Azure chat response had no text content")
         return LLMResult(
@@ -435,6 +474,7 @@ class OllamaLLM:
     def __init__(self, settings: Settings) -> None:
         self._base = settings.ollama_base_url.rstrip("/")
         self._model = settings.ollama_chat_model
+        self._max_output_tokens = settings.llm_max_output_tokens
         self._timeout = settings.llm_timeout_seconds
         self._retries = settings.llm_max_retries
         self._budget = settings.llm_total_budget_seconds
@@ -444,13 +484,16 @@ class OllamaLLM:
         return "ollama"
 
     def generate(self, system_prompt: str, user_prompt: str) -> LLMResult:
+        options: dict[str, object] = {"temperature": 0.0}
+        if self._max_output_tokens is not None:
+            options["num_predict"] = self._max_output_tokens
         data = _post_json(
             f"{self._base}/api/chat",
             {
                 "model": self._model,
                 "stream": False,
                 "format": "json",
-                "options": {"temperature": 0.0},
+                "options": options,
                 "messages": [
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -468,6 +511,8 @@ class OllamaLLM:
         raw_out = data.get("eval_count", 0)
         tokens_in = raw_in if isinstance(raw_in, int) else 0
         tokens_out = raw_out if isinstance(raw_out, int) else 0
+        if data.get("done_reason") == "length":
+            return _cut_off_answer(tokens_in, tokens_out)
         return LLMResult(
             parsed=_parse_llm_json(str(message["content"])),
             tokens_in=tokens_in,
