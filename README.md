@@ -215,7 +215,7 @@ Also in place:
 
 You need an Azure subscription, an Azure OpenAI resource with chat and embedding deployments, and the image published to GHCR first.
 
-1. **Publish the image.** Push a version tag (`git tag v0.1.0 && git push --tags`) or run **Deploy** manually. The workflow runs every CI check first, then pushes `ghcr.io/vivektmore/policydesk-rag`. Make the GHCR package public: the Container App pulls it without registry credentials. On this first run the workflow's `deploy` job fails, because the Container App and the GitHub secrets don't exist yet; that's expected.
+1. **Publish the image.** Push a version tag (`git tag v0.1.0 && git push --tags`) or run **Deploy** manually. The workflow runs every CI check first, then pushes `ghcr.io/vivektmore/policydesk-rag`. Make the GHCR package public: the Container App pulls it without registry credentials. A tag only builds and pushes the image until you turn deploys on in step 3, so this first run doesn't touch Azure.
 2. **Provision with Terraform** (scale-to-zero Container App `ca-policydesk-rag` in `rg-policydesk-rag`, plus an OIDC identity for GitHub Actions). Pass your own values on the command line or in an untracked `*.tfvars` file (git-ignored), never in the repo:
    ```bash
    cd infra
@@ -228,7 +228,7 @@ You need an Azure subscription, an Azure OpenAI resource with chat and embedding
      -var="azure_openai_api_key=<key>"
    ```
    Put `budget_contact_emails = ["you@example.com"]` and `monthly_budget_amount`, in your subscription's billing currency, in that tfvars file; alerts go out at 50% and 100% of it. The app runs with `APP_ENV=production` and refuses to start with the sample values from `.env.example`.
-3. **Configure GitHub.** Create a `production` environment with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (from the Terraform outputs) and `POLICYDESK_APP_URL`. Later tags then build, roll out a new revision and verify `/health` and `/ask` via `scripts/smoke.py`.
+3. **Configure GitHub.** Create a `production` environment with the secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` (from the Terraform outputs) and `POLICYDESK_APP_URL`. Then set the repository variable `AZURE_DEPLOY` to `true` (Settings → Secrets and variables → Actions → Variables). Later tags build, roll out a new revision and verify `/health` and `/ask` via `scripts/smoke.py`. Without the variable, a tag only publishes the image.
 
 The default refusal thresholds are tuned for Azure OpenAI `text-embedding-3-small` (see [Numbers](#numbers)); re-tune them with `policydesk eval` if you change the embedding model or the corpus.
 
