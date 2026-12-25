@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Documentation
+
+- Say in the deploy steps that a tag reaches Azure only when `AZURE_DEPLOY` is on
+
 ## [0.3.0] - 2026-12-25
 
 ### Changed
