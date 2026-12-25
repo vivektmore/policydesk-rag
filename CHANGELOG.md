@@ -4,6 +4,12 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-25
+
+### Changed
+
+- Roll a version tag out to Azure only when the repository variable `AZURE_DEPLOY` is `true`
+
 ### Added
 
 - Add a chat window that any website can show with one line
